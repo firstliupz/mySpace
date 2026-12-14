@@ -605,7 +605,7 @@
     中带八卦宫（三山一宫，仅标卦名）——开启「大游年」时，卦名隐去，宫位环带内以<b>环状排版</b>标注该宫星曜「星＋五行」与九星名（辅弼＝伏位、贪狼＝生气、巨门＝天医、禄存＝祸害、文曲＝六煞、廉贞＝五鬼、武曲＝延年、破军＝绝命）；
     内带二十四山；八煞、黄泉、长生来水标记直接标印于<b>环内山名外侧</b>，不出盘外；
     宅体与二十四山带之间设<b>双层内环</b>（等宽各 24）——外圈（226～250）标「戊己都天」、内圈（202～226）标「五黄三煞」（随当年干支与月建变动，纯本地离线推算）；
-    <b>中心为年九宫飞星盘</b>（屏幕固定取向·南在顶，不随盘面旋转）：年五黄按"2022年中宫起、洛书九宫逐年顺飞"定位（如2026丙午年落正南离宫），余星按洛书顺飞，并据星曜<b>吉凶着色</b>；
+    <b>中心为九宫飞星盘</b>（随坐山旋转：<b>坐山宫恒在下方、向首宫恒在上方</b>，背坐面朝；其余宫按罗盘方位顺次环布，坐乾巽艮坤四维山时宫位呈菱形分布，如坐乾宫底行为「坎·乾·兑」、上中为巽）：年星盘五黄按"2022年中宫起、洛书九宫逐年顺飞"定位（如2026丙午年落正南离宫），余星按洛书顺飞，并据星曜<b>吉凶着色</b>；
     <b>坐山水法 / 水口起长生</b>（最外环，可分别开关）：坐山水法用<b>实线</b>、水口起长生用<b>虚线</b>——按吉论，来水取<b>长生</b>（生方·宜来）、去水取<b>墓库</b>（水口·宜去）；水口起长生为<b>水口定局（乙辛丁癸四大局，原称水口四大局）</b>，局与长生由上方「<b>水口位置</b>」下拉决定——丁未·坤申·庚酉为木局（长生亥）、辛戌·乾亥·壬子为火局（长生寅）、癸丑·艮寅·甲卯为金局（长生巳）、乙辰·巽巳·丙午为水局（长生申），顺时针起长生；默认未指定，需先指定走口。于最外环以「来→去」环状箭头示水流向；山名带同步高亮来去吉方（长生、帝旺、墓、绝）。
     <b>三吉六秀</b>（亮绿色环，可开关）：天星贵山（赖公《催官篇》本义），固定不随坐山变——三吉：亥、卯(震)、庚；六秀：艮、丙、酉(兑)、丁、巽、辛。三合模块标于亮绿环（350~400，三吉深绿、六秀浅绿，均为单山）；天星模块标于<b>地母翻卦掌同一环</b>（350~386），二者互斥二择一。
     本页为典籍口诀之速查与可视化，非堪舆实操建议。
@@ -2082,11 +2082,25 @@ function ringArc(aFrom, aTo, r, color, dashed, arrowId){
     'marker-end': `url(#${arrowId})`}, gMarkers);
 }
 
-/* 中心区：九宫飞星盘（屏幕固定取向·南在顶，不随盘面旋转——圆环随朝向度数旋转，九宫盘保持水平可读），
+/* 中心区：九宫飞星盘（随坐山旋转：坐山宫恒在下中、向首宫恒在上中，文字保持正立可读；圆环另按精确朝向度数旋转），
    三视图：宅命盘（下卦）｜替星盘（起星替卦）｜年星盘（流年九星）。替星盘无替可起时灰禁、不可点。 */
+/* 九宫随坐山旋转（2026-12-14）：返回屏幕格[row][col]应显示的宫名。
+   原则：坐山宫恒在下中（背坐）、向首宫恒在上中（面朝），其余宫按罗盘方位顺次环布。
+   宫位方位角（罗盘°，0=北顺时针）：坎0 艮45 震90 巽135 离180 坤225 兑270 乾315。
+   四正坐山（子午卯酉→坎离震兑）转 90/180 整数倍，格仍正方；
+   四维坐山（戌乾亥→乾、辰巽巳→巽、未坤申→坤、丑艮寅→艮）转 45 奇数倍，格位呈菱形（坐乾：底行 坎·乾·兑，上中 巽）。 */
+const NP_PAL_ANG = {'坎':0,'艮':45,'震':90,'巽':135,'离':180,'坤':225,'兑':270,'乾':315};
+const NP_ANG_PAL = ['坎','艮','震','巽','离','坤','兑','乾'];
+const NP_CELL_OFF = [[135,180,225],[90,-1,270],[45,0,315]];   // 屏幕格相对「下中」的方位偏移（顺时针°）
+const NP_CN_NUM = ['','一','二','三','四','五','六','七','八','九'];  // 运星中文大写数字（山/向仍用阿拉伯数字）
+function ninePalacePalAt(sitIdx, row, col){
+  if (row === 1 && col === 1) return '中';
+  const sitAng = NP_PAL_ANG[PALACE_OF[MOUNTAINS[sitIdx]]];       // 坐山宫方位角（旋转基准）
+  return NP_ANG_PAL[((sitAng + NP_CELL_OFF[row][col]) % 360) / 45];
+}
+
 function drawNinePalace(){
   const G = ganzhiYearOf(state.testMs);
-  const layout = [['巽','离','坤'],['震','中','兑'],['艮','坎','乾']];   // 上南下北、左东右西（屏幕固定）
   const cell = 80, gap = 6, total = cell*3 + gap*2, x0 = CX - total/2, y0 = CY - total/2;
   const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
   const tiPan = buildTiPan();                                  // 起星替盘（无替可起 → null）
@@ -2127,8 +2141,9 @@ function drawNinePalace(){
     }
   });
 
-  // 九宫
-  layout.forEach((row, ri) => row.forEach((pal, ci) => {
+  // 九宫（随坐山旋转的宫位布局）
+  for (let ri = 0; ri < 3; ri++) for (let ci = 0; ci < 3; ci++){
+    const pal = ninePalacePalAt(state.sit, ri, ci);
     const x = x0 + ci*(cell+gap), y = y0 + ri*(cell+gap);
     const isSit  = zhai && pal === P.sitPalace;
     const isFace = zhai && pal === P.facePalace;
@@ -2144,12 +2159,12 @@ function drawNinePalace(){
         {'font-size':11.5, 'font-weight':700, fill:'#2563eb', 'text-anchor':'end'});
       if (isFace) txt(gMarkers, x+cell-9, y+17, `向·${faceM}`,
         {'font-size':11.5, 'font-weight':700, fill:'#16a34a', 'text-anchor':'end'});
-      [['运', P.yunPan[pal],   '#6b7280'],
-       ['山', P.shanPan[pal],  '#2563eb'],
-       ['向', P.xiangPan[pal], '#16a34a']].forEach(([lab, s, col], k) => {
+      [['山', P.shanPan[pal],  '#2563eb', false],
+       ['运', P.yunPan[pal],   '#6b7280', true],
+       ['向', P.xiangPan[pal], '#16a34a', false]].forEach(([lab, s, col, cn], k) => {
         const ry = y + 42 + k*17;
         txt(gMarkers, x+cell/2-5, ry, lab, {'font-size':11, fill:col, 'text-anchor':'end'});
-        txt(gMarkers, x+cell/2+5, ry, String(s),
+        txt(gMarkers, x+cell/2+5, ry, cn ? NP_CN_NUM[s] : String(s),
           {'font-size':16.5, 'font-weight':700, fill:col, 'text-anchor':'start'});
       });
     } else {
@@ -2164,7 +2179,7 @@ function drawNinePalace(){
       txt(gMarkers, x+cell/2, y+71, STAR_NAME[s],
         {'font-size':11, fill:STAR_FG[nat], 'text-anchor':'middle'});
     }
-  }));
+  }
 
   // 盘底说明行：入中星与顺逆（替盘侧注明「原星→替星」；下卦徽标/明细已移除，由替星盘视图取代）
   if (zhai){
@@ -6273,7 +6288,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v135 · 2026-10-17';
+const APP_VER = 'v137 · 2026-12-14';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
