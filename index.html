@@ -346,6 +346,39 @@
   .annual-test .at-btn:hover{background:#e9d8f7;}
   .annual-test .at-res{font-size:12.5px; color:#3c4552; font-weight:600;}
 
+  /* 案例录入（仅排盘测试模块） */
+  .case-entry-btn{padding:5px 13px; font-size:13px; color:#fff; background:#0f766e;
+    border:1px solid #0f766e; border-radius:999px; cursor:pointer; white-space:nowrap; font-weight:600;}
+  .case-entry-btn:hover{background:#115e59;}
+  .case-sect{margin-bottom:14px; padding-bottom:12px; border-bottom:1px solid var(--border);}
+  .case-sect:last-child{border-bottom:none; margin-bottom:0; padding-bottom:0;}
+  .case-sect h4{margin:0 0 8px; font-size:13px; color:#5b6472; font-weight:700;}
+  .case-snap{display:grid; grid-template-columns:76px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
+  .case-snap .k{color:#8a93a0;}
+  .case-snap .v{color:#1f2733; font-weight:600;}
+  .case-deg-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .case-deg-row .deg-input{width:96px; flex:0 0 96px;}
+  .case-mtn{display:inline-block; min-width:56px; padding:5px 8px; border:1px solid var(--border);
+    border-radius:7px; background:#fff; font-weight:700; color:#b45309; text-align:center;}
+  .case-photo-btn{padding:8px 16px; font-size:13px; border:1px solid #c9d2dd; background:#eef2f6;
+    color:#3c4552; border-radius:999px; cursor:pointer; white-space:nowrap;}
+  .case-photo-btn:hover{background:#e3e9f0;}
+  .case-photo-preview{display:block; margin-top:8px; max-width:100%; max-height:220px; border-radius:8px; border:1px solid var(--border);}
+  .case-submit-btn{width:100%; padding:10px; font-size:15px; font-weight:700; color:#fff !important;
+    background:#1d4fd8; border:1px solid #1d4fd8; border-radius:999px; cursor:pointer;
+    -webkit-appearance:none; appearance:none; font-family:inherit;}
+  .case-submit-btn:hover{background:#1740b5;}
+  /* 提交中遮罩（案例录入专用，独立于指南针弹层） */
+  .case-busy{position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex;
+    align-items:center; justify-content:center; z-index:10000; padding:24px;}
+  .case-busy.hidden{display:none;}
+  .case-busy-box{background:#fff; border-radius:16px; padding:26px 30px; text-align:center;
+    box-shadow:0 18px 50px rgba(0,0,0,.25); min-width:180px;}
+  .case-spinner{width:34px; height:34px; margin:0 auto 12px; border:3px solid #dbe3ef;
+    border-top-color:#1d4fd8; border-radius:50%; animation:caseSpin .8s linear infinite;}
+  @keyframes caseSpin{to{transform:rotate(360deg);}}
+  .case-busy-txt{font-size:14px; color:#374151; font-weight:600;}
+
   /* SVG 交互 */
   .hit{fill:rgba(0,0,0,0); cursor:pointer; -webkit-tap-highlight-color:transparent;}
   /* 悬停高亮仅限真实指针设备（鼠标／触控板）：触摸设备点击后触点位置停驻，
@@ -540,7 +573,7 @@
     <div id="fenjinBar" class="fenjin-bar" style="display:none;"></div>
 
     <div class="card options-card">
-      <h2>选项<button class="btn-back" id="btnBack" type="button">‹ 返回首页</button></h2>
+      <h2>选项<button class="case-entry-btn" id="btnCaseEntry" type="button" style="display:none; margin-right:8px;">案例录入</button><button class="btn-back" id="btnBack" type="button">‹ 返回首页</button></h2>
       <!-- 选项区顺序：格龙 → 立向（原朝向测定） → 纳水 → 时间输入；各块间隔由 .options-flow 的 gap 统一控制 -->
       <div class="options-flow" id="optionsFlow">
         <div class="options-flex" id="ruleToggles"></div>
@@ -692,6 +725,73 @@
     <div class="cp-actions">
       <button type="button" id="nsMeasureCpCancel" class="at-btn">取消</button>
       <button type="button" id="nsMeasureCpConfirm" class="at-btn cp-ok">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 案例录入（仅排盘测试模块） ===== -->
+<!-- 案例录入弹窗 -->
+<div class="rk-mask" id="caseMask">
+  <div class="rk-modal" style="max-width:480px;">
+    <div class="rk-modal-hd">案例录入<a href="javascript:void(0)" id="caseClose" class="rk-modal-x">&times;</a></div>
+    <div class="rk-modal-bd">
+      <div class="case-sect">
+        <h4>① 当前盘面参数（自动采集）</h4>
+        <div class="case-snap" id="caseSnap"></div>
+      </div>
+      <div class="case-sect">
+        <h4>② 方位度数</h4>
+        <div class="case-deg-row">
+          <label class="at-label">度数</label>
+          <input type="number" id="caseDeg" class="deg-input" min="0" max="359.9" step="0.1" placeholder="输入度数">
+          <button type="button" id="caseGetDeg" class="at-btn">实时获取</button>
+          <span class="case-mtn" id="caseMtn">未测</span>
+        </div>
+        <div class="chuan-cur" id="caseDegInfo">—</div>
+      </div>
+      <div class="case-sect">
+        <h4>③ 实景拍照</h4>
+        <button type="button" id="caseTakePhoto" class="case-photo-btn">调用相机拍照</button>
+        <input type="file" id="casePhotoInput" accept="image/*" capture="environment" style="display:none;">
+        <img id="casePhotoPreview" class="case-photo-preview" style="display:none;" alt="实景照片预览">
+      </div>
+      <div class="case-sect">
+        <button type="button" id="caseSubmit" class="case-submit-btn">提交案例</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 案例方位实时获取（指南针） -->
+<div class="compass-overlay hidden" id="caseCpOverlay">
+  <div class="compass-panel">
+    <h3>实时获取方位</h3>
+    <p class="cp-hint" id="caseCpHint">请将手机屏幕朝上放平，机身指向待测方位</p>
+    <div class="cp-big" id="caseCpDeg">--°</div>
+    <div class="cp-sub" id="caseCpSub">等待传感器数据…</div>
+    <div class="cp-actions">
+      <button type="button" id="caseCpCancel" class="at-btn">取消</button>
+      <button type="button" id="caseCpConfirm" class="at-btn cp-ok">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- 提交中遮罩 -->
+<div class="case-busy hidden" id="caseBusy">
+  <div class="case-busy-box">
+    <div class="case-spinner"></div>
+    <div class="case-busy-txt">正在提交…</div>
+  </div>
+</div>
+
+<!-- 提交成功弹框（复用指南针弹框样式）：完成录入 / 继续下一个 -->
+<div class="compass-overlay hidden" id="caseOkOverlay">
+  <div class="compass-panel">
+    <h3>提交成功</h3>
+    <p class="cp-hint" id="caseOkHint">本条案例信息已提交</p>
+    <div class="cp-actions">
+      <button type="button" id="caseOkNext" class="at-btn cp-ok">继续下一个</button>
+      <button type="button" id="caseOkConfirm" class="at-btn">完成录入</button>
     </div>
   </div>
 </div>
@@ -3357,6 +3457,8 @@ function buildPanel(){
       rows.map(r => `<tr><td>${r[0]}宫</td><td>${PALACE_MEMBERS[r[0]].join('')}</td>` +
         `<td class="hit">${r[1]}山</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
   }
+
+  caseInit();   // 案例录入（仅排盘测试模块显示按钮；绑定一次即可）
 }
 
 function updateFenjinBar(){
@@ -3373,6 +3475,181 @@ function updateFenjinBar(){
   bar.innerHTML = `<span class="fj-deg">朝向 ${Math.round(fd)}°</span>` +
     `<span class="fj-name">${title} · ${level}</span>` +
     `<span class="fj-desc">${fj.desc}</span>`;
+}
+
+/* ================= 案例录入（仅排盘测试模块） ================= */
+/* 采集当前盘面指标项参数（只读快照）：坐山朝向、九宫视图、格龙/纳水选项、各实测度数、分金、时间基准 */
+function caseCollectSnapshot(){
+  const sit = state.sit, face = opposite(sit);
+  const sitM = MOUNTAINS[sit], faceM = MOUNTAINS[face];
+  const G = ganzhiYearOf(state.testMs);
+  const yun = yuanOf(G.year), [ys, ye] = yuanRange(yun, G.year);
+  const grp = ROW_GROUPS[curMod()] || [];
+  const selName = ids => ids.filter(id => state.rules[id])
+    .map(id => { const r = Rules.list.find(x => x.id === id); return r ? r.name : id; }).join('、') || '—';
+  const glTxt = grp.filter(g => g.title === '格龙').map(g => selName(g.ids)).join('') || '—';
+  const nsTxt = grp.filter(g => g.title === '纳水').map(g => selName(g.ids)).join('') || '—';
+  const fd = normalizeDeg(state.faceDeg), fj = fenjinOf(fd);
+  const mt = v => (v === undefined || v === null || v === '') ? '未测' : MOUNTAINS[v] + '山';
+  const dg = v => (v === undefined || v === null || v === '') ? '未测' : (Math.round(v * 10) / 10) + '°';
+  const rows = [
+    ['坐山', `${sitM}山（${PALACE_OF[sitM]}宫 · ${degRange(sit)}）`],
+    ['朝向', `${faceM}山（${PALACE_OF[faceM]}宫 · ${degRange(face)}） · ${Math.round(state.faceDeg)}°`],
+    ['九宫视图', ({zhai:'宅命盘', ti:'替星盘', year:'年星盘'})[state.nineMode] || state.nineMode],
+    ['元运', `${YUAN_NAME[yun]}（${ys}–${ye}）`],
+    ['格龙', glTxt],
+    ['纳水', nsTxt],
+    ['来龙入首', mt(state.lai) + (state.laiDeg !== undefined ? ' / ' + dg(state.laiDeg) : '')],
+    ['走口（水口）', mt(state.shuikou) + (state.shuikouDeg !== undefined ? ' / ' + dg(state.shuikouDeg) : '')],
+    ['消砂方位', mt(state.xiaoSha) + (state.xiaoShaDeg !== undefined ? ' / ' + dg(state.xiaoShaDeg) : '')],
+    ['纳水方位', mt(state.naShuiMeasure) + (state.naShuiMeasureDeg !== undefined ? ' / ' + dg(state.naShuiMeasureDeg) : '')],
+    ['分金', fj.name + ' · ' + fj.level],
+    ['时间基准', `${G.year}年（${G.gz}）`]
+  ];
+  return rows;
+}
+/* 度数 → 二十四山信息（显示用，不改动盘面） */
+function caseDegInfo(deg){
+  const d = ((deg % 360) + 360) % 360;
+  const idx = degToIdx(d), m = MOUNTAINS[idx];
+  return { deg:d, idx, m, palace:PALACE_OF[m], range:degRange(idx),
+    dir:['北','东北','东','东南','南','西南','西','西北'][Math.round(d / 45) % 8] };
+}
+function caseInit(){
+  const mask = document.getElementById('caseMask');
+  if (!mask) return;
+  const entryBtn = document.getElementById('btnCaseEntry');
+  const degEl = document.getElementById('caseDeg'), mtnEl = document.getElementById('caseMtn'),
+        infoEl = document.getElementById('caseDegInfo');
+  const busy = document.getElementById('caseBusy'), okOv = document.getElementById('caseOkOverlay');
+  const cpOv = document.getElementById('caseCpOverlay');
+  let photoData = null;
+
+  const refreshDegInfo = () => {
+    const raw = parseFloat(degEl.value);
+    if (isNaN(raw)){ mtnEl.textContent = '未测'; infoEl.textContent = '—'; return null; }
+    const inf = caseDegInfo(raw);
+    mtnEl.textContent = inf.m + '山';
+    infoEl.innerHTML = `${inf.m}山（${inf.palace}宫 · ${inf.range}） · ${inf.dir} · ${Math.round(inf.deg)}°`;
+    return inf;
+  };
+  const refreshSnap = () => {
+    // 仅显示坐山朝向（如「子山午向」）；其余盘面参数暂时隐藏，但 caseCollectSnapshot() 仍全量采集进 payload。
+    const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
+    document.getElementById('caseSnap').innerHTML =
+      `<div class="k">坐山朝向</div><div class="v">${sitM}山${faceM}向</div>`;
+  };
+
+  // 重置本条录入字段（度数、山、照片），并重新采集盘面坐山朝向
+  const resetCaseFields = () => {
+    refreshSnap();
+    degEl.value = ''; mtnEl.textContent = '未测'; infoEl.textContent = '—';
+    photoData = null;
+    document.getElementById('casePhotoPreview').style.display = 'none';
+    document.getElementById('casePhotoInput').value = '';
+  };
+  // 打开案例录入：仅排盘测试模块可用；从入口打开视为新一轮录入，清空累计记录
+  entryBtn.onclick = () => {
+    if (state.module !== 'tianxing_test') return;
+    window.__caseRecords = [];
+    resetCaseFields();
+    mask.classList.add('on');
+  };
+  document.getElementById('caseClose').onclick = () => mask.classList.remove('on');
+  mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('on'); });
+  degEl.addEventListener('change', refreshDegInfo);
+  degEl.addEventListener('input', refreshDegInfo);
+
+  // 拍照：capture=environment 调后置相机；选片后预览并暂存 dataURL
+  document.getElementById('caseTakePhoto').onclick = () => document.getElementById('casePhotoInput').click();
+  document.getElementById('casePhotoInput').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    const rd = new FileReader();
+    rd.onload = ev => { photoData = ev.target.result;
+      const p = document.getElementById('casePhotoPreview'); p.src = photoData; p.style.display = 'block'; };
+    rd.readAsDataURL(f);
+  });
+
+  // 案例方位实时获取（独立指南针层，复用传感器口径）
+  const cpDegEl = document.getElementById('caseCpDeg'), cpSubEl = document.getElementById('caseCpSub');
+  const cp = { running:false, got:false, samples:[], timer:null };
+  const cpAvg = () => { let x = 0, y = 0;
+    for (const h of cp.samples){ x += Math.cos(h * Math.PI / 180); y += Math.sin(h * Math.PI / 180); }
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; };
+  const cpHeading = e => {
+    if (typeof e.webkitCompassHeading === 'number') return e.webkitCompassHeading;
+    if (typeof e.alpha === 'number'){ let h = (360 - e.alpha) % 360;
+      if (window.screen && screen.orientation && screen.orientation.angle) h = (h + screen.orientation.angle) % 360;
+      return h; }
+    return null;
+  };
+  const cpOnOrient = e => { const h = cpHeading(e); if (h === null) return;
+    cp.got = true; cp.samples.push(h); if (cp.samples.length > 8) cp.samples.shift();
+    const avg = cpAvg(), inf = caseDegInfo(avg);
+    cpDegEl.textContent = Math.round(avg) + '°';
+    cpSubEl.textContent = `${inf.m}山（${inf.palace}宫）· ${inf.dir} · ${inf.range}`;
+  };
+  const cpStop = () => { cp.running = false; cp.got = false; cp.samples = [];
+    if (cp.timer){ clearTimeout(cp.timer); cp.timer = null; }
+    window.removeEventListener('deviceorientation', cpOnOrient); cpOv.classList.add('hidden'); };
+  document.getElementById('caseGetDeg').onclick = async () => {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+      try { const p = await DeviceOrientationEvent.requestPermission();
+        if (p !== 'granted'){ cpOv.classList.remove('hidden'); cpDegEl.textContent = '--°';
+          cpSubEl.textContent = '未授权指南针权限（请在设置中允许）'; return; } }
+      catch(err){ cpOv.classList.remove('hidden'); cpDegEl.textContent = '--°';
+        cpSubEl.textContent = '无法请求指南针权限，请重试'; return; }
+    } else if (!('ondeviceorientation' in window)){
+      cpOv.classList.remove('hidden'); cpDegEl.textContent = '--°';
+      cpSubEl.textContent = '当前浏览器不支持指南针'; return;
+    }
+    cp.running = true; cp.got = false; cp.samples = [];
+    cpDegEl.textContent = '--°'; cpSubEl.textContent = '等待传感器数据…';
+    cpOv.classList.remove('hidden');
+    window.addEventListener('deviceorientation', cpOnOrient);
+    cp.timer = setTimeout(() => { if (cp.running && !cp.got) cpSubEl.textContent = '未收到传感器数据（桌面浏览器或无指南针的设备）'; }, 8000);
+  };
+  document.getElementById('caseCpCancel').onclick = cpStop;
+  cpOv.addEventListener('click', e => { if (e.target === cpOv) cpStop(); });
+  document.getElementById('caseCpConfirm').onclick = () => {
+    if (!cp.got || !cp.samples.length){ cpSubEl.textContent = '尚未读到稳定度数，请稍候'; return; }
+    const deg = cpAvg(); cpStop();
+    degEl.value = (Math.round(deg * 10) / 10); refreshDegInfo();
+  };
+
+  // 提交：无服务端，空响应；提交中遮罩 2 秒后成功弹框（可继续录入当前场景的下一条）
+  document.getElementById('caseSubmit').onclick = () => {
+    const payload = { snapshot: caseCollectSnapshot(),
+      degInfo: (function(){ const r = parseFloat(degEl.value); return isNaN(r) ? null : caseDegInfo(r); })(),
+      photo: photoData ? '已拍摄（dataURL 长度 ' + photoData.length + '）' : '未拍摄',
+      submittedAt: new Date().toISOString() };
+    window.__caseLastPayload = payload;                 // 最后一条（兼容旧核验）
+    if (!Array.isArray(window.__caseRecords)) window.__caseRecords = [];
+    window.__caseRecords.push(payload);                 // 当前场景累计录入的每条信息
+    mask.classList.remove('on');
+    busy.classList.remove('hidden');
+    setTimeout(() => {
+      busy.classList.add('hidden');
+      const n = window.__caseRecords.length;
+      document.getElementById('caseOkHint').textContent =
+        `本条案例信息已提交（当前场景第 ${n} 条）`;
+      document.getElementById('caseOkNext').style.display = '';
+      okOv.classList.remove('hidden');
+    }, 2000);
+  };
+  // 继续下一个：保留当前场景的累计记录，清空本条字段，回到录入弹窗录下一条
+  document.getElementById('caseOkNext').onclick = () => {
+    okOv.classList.add('hidden');
+    resetCaseFields();
+    mask.classList.add('on');
+  };
+  // 完成录入：结束当前场景的录入，关闭成功框（记录保留在 __caseRecords 供核验）
+  document.getElementById('caseOkConfirm').onclick = () => {
+    okOv.classList.add('hidden');
+    window.__caseFinalRecords = window.__caseRecords ? window.__caseRecords.slice() : [];
+  };
+  okOv.addEventListener('click', e => { if (e.target === okOv) document.getElementById('caseOkConfirm').click(); });
 }
 
 function renderResults(){
@@ -3430,6 +3707,8 @@ function render(){
   const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
   document.getElementById('sitSummary').textContent =
     `当前：坐 ${sitM}山（${PALACE_OF[sitM]}宫） · 向 ${faceM}山（${PALACE_OF[faceM]}宫） · 朝向 ${Math.round(state.faceDeg)}°`;
+  const caseEntry = document.getElementById('btnCaseEntry');   // 案例录入仅「排盘测试」模块显示
+  if (caseEntry) caseEntry.style.display = (state.module === 'tianxing_test') ? '' : 'none';
   const degEl = document.getElementById('inpFaceDeg');
   if (degEl && document.activeElement !== degEl) degEl.value = Math.round(state.faceDeg);
   ROT = (((360 - state.faceDeg) % 360 + 360) % 360);   // 盘面基础朝向：背坐山、面朝向（朝向恒置盘顶）。旋转开关不再旋转整盘，只控制纳水环（天盘缝针）按自定义度数偏移（见 naShuiRot / ruleRingShift）
@@ -6288,7 +6567,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v137 · 2026-12-14';
+const APP_VER = 'v139 · 2026-12-22';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
