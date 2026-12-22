@@ -268,6 +268,8 @@
   .compass-overlay{position:fixed; inset:0; background:rgba(15,23,42,.45); display:flex;
     align-items:center; justify-content:center; z-index:99; padding:24px;}
   .compass-overlay.hidden{display:none;}
+  /* 案例录入内的指南针层/成功框必须盖过录入弹窗（.rk-mask z-index:9999），否则被压在下面无法操作 */
+  #caseCpOverlay, #caseOkOverlay{z-index:10050;}
   .compass-panel{background:#fff; border-radius:16px; padding:26px 24px 20px;
     width:min(340px,100%); text-align:center; box-shadow:0 18px 50px rgba(0,0,0,.25);}
   .compass-panel h3{margin:0 0 4px; font-size:16px; color:#111827;}
@@ -363,7 +365,13 @@
   .case-photo-btn{padding:8px 16px; font-size:13px; border:1px solid #c9d2dd; background:#eef2f6;
     color:#3c4552; border-radius:999px; cursor:pointer; white-space:nowrap;}
   .case-photo-btn:hover{background:#e3e9f0;}
+  .case-photo-retake{color:#b91c1c; background:#fef2f2; border-color:#fecaca; margin-left:8px;}
+  .case-photo-retake:hover{background:#fee2e2;}
   .case-photo-preview{display:block; margin-top:8px; max-width:100%; max-height:220px; border-radius:8px; border:1px solid var(--border);}
+  .case-note{width:100%; min-height:52px; padding:8px 10px; font-size:13px; line-height:1.6;
+    font-family:inherit; color:var(--ink); border:1px solid var(--border); border-radius:8px;
+    background:#fff; resize:vertical; box-sizing:border-box;}
+  .case-note:focus{outline:none; border-color:#1d4fd8;}
   .case-submit-btn{width:100%; padding:10px; font-size:15px; font-weight:700; color:#fff !important;
     background:#1d4fd8; border:1px solid #1d4fd8; border-radius:999px; cursor:pointer;
     -webkit-appearance:none; appearance:none; font-family:inherit;}
@@ -736,11 +744,11 @@
     <div class="rk-modal-hd">案例录入<a href="javascript:void(0)" id="caseClose" class="rk-modal-x">&times;</a></div>
     <div class="rk-modal-bd">
       <div class="case-sect">
-        <h4>① 当前盘面参数（自动采集）</h4>
+        <h4>坐山朝向</h4>
         <div class="case-snap" id="caseSnap"></div>
       </div>
       <div class="case-sect">
-        <h4>② 方位度数</h4>
+        <h4>方位度数</h4>
         <div class="case-deg-row">
           <label class="at-label">度数</label>
           <input type="number" id="caseDeg" class="deg-input" min="0" max="359.9" step="0.1" placeholder="输入度数">
@@ -750,10 +758,15 @@
         <div class="chuan-cur" id="caseDegInfo">—</div>
       </div>
       <div class="case-sect">
-        <h4>③ 实景拍照</h4>
+        <h4>实景拍照</h4>
         <button type="button" id="caseTakePhoto" class="case-photo-btn">调用相机拍照</button>
+        <button type="button" id="casePhotoRetake" class="case-photo-btn case-photo-retake" style="display:none;">删除重拍</button>
         <input type="file" id="casePhotoInput" accept="image/*" capture="environment" style="display:none;">
         <img id="casePhotoPreview" class="case-photo-preview" style="display:none;" alt="实景照片预览">
+      </div>
+      <div class="case-sect">
+        <h4>备注说明</h4>
+        <textarea id="caseNote" class="case-note" rows="2" placeholder="填写现场补充说明（选填）"></textarea>
       </div>
       <div class="case-sect">
         <button type="button" id="caseSubmit" class="case-submit-btn">提交案例</button>
@@ -3518,6 +3531,30 @@ function caseDegInfo(deg){
 function caseInit(){
   const mask = document.getElementById('caseMask');
   if (!mask) return;
+  // 弹窗模态：打开时锁定 body 滚动（防移动端滑动穿透到排盘主界面），关闭时还原滚动位置
+  let _caseLockY = 0, _caseLocked = false;
+  const lockBody = () => {
+    if (_caseLocked) return;
+    _caseLocked = true;
+    _caseLockY = window.scrollY || window.pageYOffset || 0;
+    document.body.style.position = 'fixed';
+    document.body.style.top = (-_caseLockY) + 'px';
+    document.body.style.left = '0';
+    document.body.style.right = '0';
+    document.body.style.width = '100%';
+  };
+  const unlockBody = () => {
+    if (!_caseLocked) return;
+    _caseLocked = false;
+    document.body.style.position = '';
+    document.body.style.top = '';
+    document.body.style.left = '';
+    document.body.style.right = '';
+    document.body.style.width = '';
+    window.scrollTo(0, _caseLockY);
+  };
+  const openCaseMask = () => { lockBody(); mask.classList.add('on'); };
+  const closeCaseMask = () => { mask.classList.remove('on'); unlockBody(); };
   const entryBtn = document.getElementById('btnCaseEntry');
   const degEl = document.getElementById('caseDeg'), mtnEl = document.getElementById('caseMtn'),
         infoEl = document.getElementById('caseDegInfo');
@@ -3540,36 +3577,54 @@ function caseInit(){
       `<div class="k">坐山朝向</div><div class="v">${sitM}山${faceM}向</div>`;
   };
 
+  // 清空照片（数据 + 预览 + input + 重拍按钮），供删除重拍与重置复用
+  const clearPhoto = () => {
+    photoData = null;
+    const p = document.getElementById('casePhotoPreview'); p.removeAttribute('src'); p.style.display = 'none';
+    document.getElementById('casePhotoInput').value = '';
+    document.getElementById('casePhotoRetake').style.display = 'none';
+  };
   // 重置本条录入字段（度数、山、照片），并重新采集盘面坐山朝向
   const resetCaseFields = () => {
     refreshSnap();
     degEl.value = ''; mtnEl.textContent = '未测'; infoEl.textContent = '—';
-    photoData = null;
-    document.getElementById('casePhotoPreview').style.display = 'none';
-    document.getElementById('casePhotoInput').value = '';
+    document.getElementById('caseNote').value = '';
+    clearPhoto();
   };
   // 打开案例录入：仅排盘测试模块可用；从入口打开视为新一轮录入，清空累计记录
   entryBtn.onclick = () => {
     if (state.module !== 'tianxing_test') return;
     window.__caseRecords = [];
     resetCaseFields();
-    mask.classList.add('on');
+    openCaseMask();
   };
-  document.getElementById('caseClose').onclick = () => mask.classList.remove('on');
-  mask.addEventListener('click', e => { if (e.target === mask) mask.classList.remove('on'); });
+  document.getElementById('caseClose').onclick = closeCaseMask;
+  // 点遮罩区不再关闭弹窗（避免误触）；仅 × 与「完成录入」可关闭
+  // 遮罩区 touchmove 阻止穿透到主界面（弹窗内容区 .rk-modal 仍可正常滚动）
+  mask.addEventListener('touchmove', e => {
+    const modal = mask.querySelector('.rk-modal');
+    if (modal && !modal.contains(e.target)) e.preventDefault();
+  }, { passive:false });
   degEl.addEventListener('change', refreshDegInfo);
   degEl.addEventListener('input', refreshDegInfo);
 
-  // 拍照：capture=environment 调后置相机；选片后预览并暂存 dataURL
+  // 拍照：capture=environment 调后置相机；选片后预览并暂存 dataURL，同时显示「删除重拍」
   document.getElementById('caseTakePhoto').onclick = () => document.getElementById('casePhotoInput').click();
   document.getElementById('casePhotoInput').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
     if (!f) return;
     const rd = new FileReader();
     rd.onload = ev => { photoData = ev.target.result;
-      const p = document.getElementById('casePhotoPreview'); p.src = photoData; p.style.display = 'block'; };
+      const p = document.getElementById('casePhotoPreview'); p.src = photoData; p.style.display = 'block';
+      document.getElementById('casePhotoRetake').style.display = '';
+    };
     rd.readAsDataURL(f);
   });
+  // 删除重拍：清空当前照片与预览，再次调起相机
+  document.getElementById('casePhotoRetake').onclick = () => {
+    clearPhoto();
+    document.getElementById('casePhotoInput').click();
+  };
 
   // 案例方位实时获取（独立指南针层，复用传感器口径）
   const cpDegEl = document.getElementById('caseCpDeg'), cpSubEl = document.getElementById('caseCpSub');
@@ -3623,6 +3678,7 @@ function caseInit(){
     const payload = { snapshot: caseCollectSnapshot(),
       degInfo: (function(){ const r = parseFloat(degEl.value); return isNaN(r) ? null : caseDegInfo(r); })(),
       photo: photoData ? '已拍摄（dataURL 长度 ' + photoData.length + '）' : '未拍摄',
+      note: document.getElementById('caseNote').value.trim(),
       submittedAt: new Date().toISOString() };
     window.__caseLastPayload = payload;                 // 最后一条（兼容旧核验）
     if (!Array.isArray(window.__caseRecords)) window.__caseRecords = [];
@@ -3642,11 +3698,12 @@ function caseInit(){
   document.getElementById('caseOkNext').onclick = () => {
     okOv.classList.add('hidden');
     resetCaseFields();
-    mask.classList.add('on');
+    openCaseMask();   // 回到录入弹窗，body 保持锁定
   };
-  // 完成录入：结束当前场景的录入，关闭成功框（记录保留在 __caseRecords 供核验）
+  // 完成录入：结束当前场景的录入，关闭成功框并解锁 body（记录保留在 __caseRecords 供核验）
   document.getElementById('caseOkConfirm').onclick = () => {
     okOv.classList.add('hidden');
+    unlockBody();
     window.__caseFinalRecords = window.__caseRecords ? window.__caseRecords.slice() : [];
   };
   okOv.addEventListener('click', e => { if (e.target === okOv) document.getElementById('caseOkConfirm').click(); });
@@ -6567,7 +6624,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v139 · 2026-12-22';
+const APP_VER = 'v142 · 2026-12-22';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
