@@ -396,36 +396,39 @@
   .case-lib-empty{text-align:center; color:#8a93a0; font-size:13px; padding:28px 10px;}
   .case-lib-item{border:1px solid var(--border); border-radius:9px; padding:10px 12px; background:#fafbfc;}
   .case-lib-item-hd{display:flex; align-items:center; gap:8px; cursor:pointer;}
-  .case-lib-idx{font-size:12px; font-weight:700; color:#fff; background:#7c3aed; border-radius:50%;
-    min-width:20px; height:20px; line-height:20px; text-align:center; flex:0 0 20px;}
   .case-lib-title{font-size:13.5px; font-weight:700; color:#1f2733; flex:1;}
-  .case-lib-meta{font-size:11.5px; color:#8a93a0;}
-  .case-lib-photo{font-size:11px; color:#0f766e; font-weight:700;}
-  .case-lib-del{padding:3px 9px; font-size:11.5px; color:#b91c1c; background:#fef2f2;
-    border:1px solid #fecaca; border-radius:999px; cursor:pointer;}
-  .case-lib-del:hover{background:#fee2e2;}
-  .case-detail-grid{display:grid; grid-template-columns:80px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
+  .case-detail-grid{display:grid; grid-template-columns:72px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
   .case-detail-grid .k{color:#8a93a0;}
   .case-detail-grid .v{color:#1f2733; font-weight:600; word-break:break-all;}
-  .case-detail-photo{display:block; margin-top:10px; max-width:100%; max-height:260px; border-radius:8px; border:1px solid var(--border);}
+  .case-detail-photo{display:block; margin:8px 0 0; max-width:100%; max-height:260px; border-radius:8px; border:1px solid var(--border);}
   .case-submit-btn{width:100%; padding:10px; font-size:15px; font-weight:700; color:#fff !important;
     background:#1d4fd8; border:1px solid #1d4fd8; border-radius:999px; cursor:pointer;
     -webkit-appearance:none; appearance:none; font-family:inherit;}
   .case-submit-btn:hover{background:#1740b5;}
   /* 追加素材弹窗（盖在案例库之上，低于指南针 10050） */
   #caseMatMask{z-index:10020;}
+  #caseCmtMask{z-index:10030;}
   .case-lib-mat{padding:4px 10px; font-size:11.5px; color:#0f766e; background:#ecfdf5;
     border:1px solid #a7f3d0; border-radius:999px; cursor:pointer; white-space:nowrap; font-weight:600;}
   .case-lib-mat:hover{background:#d1fae5;}
-  .case-mats{margin-top:8px; border-top:1px dashed var(--border); padding-top:8px;}
+  .case-mats{margin-top:6px; border-top:1px dashed var(--border); padding-top:8px;}
   .case-mats-hd{font-size:12px; font-weight:700; color:#5b6472; margin-bottom:6px;}
-  .case-mat-item{display:flex; gap:8px; align-items:flex-start; padding:8px; margin-bottom:6px;
-    background:#fafbfc; border:1px solid var(--border); border-radius:8px;}
-  .case-mat-thumb{width:56px; height:56px; object-fit:cover; border-radius:6px; border:1px solid var(--border); flex:0 0 56px;}
-  .case-mat-thumb-none{width:56px; height:56px; display:flex; align-items:center; justify-content:center;
-    background:#eef2f6; color:#9aa4b2; font-size:11px; border-radius:6px; flex:0 0 56px;}
-  .case-mat-info{flex:1; min-width:0; font-size:12px; line-height:1.55; color:#374151;}
-  .case-mat-info .mk{color:#8a93a0;}
+  .case-mat-item{background:#fff; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; overflow:hidden;}
+  .case-mat-row{display:flex; align-items:center; gap:8px; padding:8px 10px; cursor:pointer;}
+  .case-mat-no{min-width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%;
+    background:#7c3aed; color:#fff; font-size:11px; font-weight:700; flex:0 0 20px;}
+  .case-mat-dir{flex:1; min-width:0; font-size:12.5px; color:#374151; font-weight:600; word-break:break-all;}
+  .case-mat-body{display:none; padding:0 10px 10px; border-top:1px solid #f0f2f5;}
+  .case-mat-body .case-sect{margin-top:10px;}
+  .case-mat-body .case-sect h4{font-size:12px; font-weight:700; color:#5b6472; margin:0 0 5px;}
+  .case-note-view{font-size:12.5px; color:#374151; line-height:1.6; white-space:pre-wrap; word-break:break-all;}
+  .case-mat-add{display:block; width:100%; margin-top:8px; padding:7px; font-size:12px; font-weight:700;
+    color:#0f766e; background:#ecfdf5; border:1px dashed #a7f3d0; border-radius:8px; cursor:pointer;}
+  .case-mat-add:hover{background:#d1fae5;}
+  .case-mat-cmt{padding:2px 8px; font-size:11px; color:#0f766e; background:#ecfdf5;
+    border:1px solid #a7f3d0; border-radius:999px; cursor:pointer; flex:0 0 auto;}
+  .case-mat-cmt:hover{background:#d1fae5;}
+  .case-cmt-input{min-height:96px; line-height:1.6;}
   .case-mat-del{padding:2px 8px; font-size:11px; color:#b91c1c; background:#fef2f2;
     border:1px solid #fecaca; border-radius:999px; cursor:pointer; flex:0 0 auto;}
   .case-mat-del:hover{background:#fee2e2;}
@@ -888,6 +891,22 @@
       </div>
       <div class="case-sect">
         <button type="button" id="matSave" class="case-submit-btn">保存素材</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 素材评语弹窗 -->
+<div class="rk-mask" id="caseCmtMask">
+  <div class="rk-modal" style="max-width:480px;">
+    <div class="rk-modal-hd">素材评语<a href="javascript:void(0)" id="caseCmtClose" class="rk-modal-x">&times;</a></div>
+    <div class="rk-modal-bd">
+      <div class="case-sect">
+        <h4 id="caseCmtTarget">素材明细</h4>
+        <textarea id="caseCmtText" class="case-note case-cmt-input" rows="4" placeholder="填写对该方位形峦的点评（选填）"></textarea>
+      </div>
+      <div class="case-sect">
+        <button type="button" id="caseCmtSave" class="case-submit-btn">保存评语</button>
       </div>
     </div>
   </div>
@@ -3819,12 +3838,14 @@ function caseInit(){
     document.getElementById('casePhotoInput').value = '';
     document.getElementById('casePhotoRetake').style.display = 'none';
   };
-  // 重置本条录入字段（命名、度数、山、照片、备注），并重新采集盘面坐山朝向
-  const resetCaseFields = () => {
+  // 重置本条录入字段；keepIdentity=true 时保留案例命名（定位/名称/编号），用于「继续录入」延续同一案例
+  const resetCaseFields = (keepIdentity) => {
     refreshSnap();
-    document.getElementById('caseName').value = '';
-    document.getElementById('caseLocation').value = '';
-    document.getElementById('caseNameHint').textContent = '编号规则：年月日+3 位流水（如 20261222001）';
+    if (!keepIdentity){
+      document.getElementById('caseName').value = '';
+      document.getElementById('caseLocation').value = '';
+      document.getElementById('caseNameHint').textContent = '编号规则：年月日+3 位流水（如 20261222001）';
+    }
     degEl.value = ''; mtnEl.textContent = '未测'; infoEl.textContent = '—';
     document.getElementById('caseNote').value = '';
     clearPhoto();
@@ -3851,6 +3872,8 @@ function caseInit(){
   entryBtn.onclick = () => {
     if (state.module !== 'tianxing_test') return;
     window.__caseRecords = [];
+    window.__caseActiveId = null;      // 从入口打开视为新一轮录入，不沿用上一案例
+    window.__caseActiveName = '';
     resetCaseFields();
     openCaseMask();
   };
@@ -3932,42 +3955,78 @@ function caseInit(){
     else { degEl.value = rounded; refreshDegInfo(); }
   };
 
-  // 提交：写入本地案例库（IndexedDB/localStorage）；提交中遮罩 2 秒后成功弹框（可继续录入下一条）
+  // 提交：写入本地案例库（IndexedDB/localStorage）。首次提交创建案例；「继续下一个」时把本条作为素材追加到同一案例。
   document.getElementById('caseSubmit').onclick = async () => {
     const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
     const customName = document.getElementById('caseName').value.trim();
     const name = customName || await caseNextName();     // 自定义名优先，留空则按年月日+3位流水自动生成
+    document.getElementById('caseName').value = name;    // 自动编号写回输入框，便于「继续下一个」沿用同一命名
     const location = document.getElementById('caseLocation').value.trim();
-    const payload = {
-      name, location,                                   // 案例编号（唯一）+ 定位，保证独立性与完整性
-      scene: sitM + '山' + faceM + '向',
-      snapshot: caseCollectSnapshot(),
-      degInfo: (function(){ const r = parseFloat(degEl.value); return isNaN(r) ? null : caseDegInfo(r); })(),
-      photo: photoData ? '已拍摄' : '未拍摄',
-      photoData: photoData || null,                     // 实景照片 dataURL（本地持久化）
-      note: document.getElementById('caseNote').value.trim(),
-      submittedAt: new Date().toISOString() };
-    document.getElementById('caseNameHint').textContent = '已生成编号：' + name;
-    window.__caseLastPayload = payload;                 // 最后一条（兼容旧核验）
-    if (!Array.isArray(window.__caseRecords)) window.__caseRecords = [];
-    window.__caseRecords.push(payload);                 // 当前场景累计录入的每条信息
-    CaseDB.add(payload).then(id => { payload.id = id; }); // 落本地库（异步，不阻塞 UI）
+    const degInfo = (function(){ const r = parseFloat(degEl.value); return isNaN(r) ? null : caseDegInfo(r); })();
+    const note = document.getElementById('caseNote').value.trim();
+    const activeId = window.__caseActiveId;
+    let isAppend = false, matCount = 0;
+    if (activeId){
+      const rows = await CaseDB.all();
+      const rec = rows.find(x => x.id === activeId);
+      if (rec){
+        isAppend = true;
+        if (!Array.isArray(rec.materials)) rec.materials = [];
+        rec.materials.push({
+          deg: degInfo ? degInfo.deg : null,
+          degInfo: degInfo || null,
+          scene: sitM + '山' + faceM + '向',
+          snapshot: caseCollectSnapshot(),
+          photoData: photoData || null,
+          note,
+          addedAt: new Date().toISOString()
+        });
+        matCount = rec.materials.length;
+        await CaseDB.update(activeId, { name, location, materials: rec.materials }); // 命名/定位以最新输入为准
+      }
+    }
+    if (isAppend){
+      const last = { name, location, scene: sitM + '山' + faceM + '向', degInfo, note,
+        photoData: photoData || null, kind:'material', parentId: activeId, submittedAt: new Date().toISOString() };
+      window.__caseLastPayload = last;
+      if (!Array.isArray(window.__caseRecords)) window.__caseRecords = [];
+      window.__caseRecords.push(last);
+    } else {
+      const payload = {
+        name, location,                                 // 案例编号（唯一）+ 定位，保证独立性与完整性
+        scene: sitM + '山' + faceM + '向',
+        snapshot: caseCollectSnapshot(),
+        degInfo,
+        photo: photoData ? '已拍摄' : '未拍摄',
+        photoData: photoData || null,                   // 实景照片 dataURL（本地持久化）
+        note,
+        submittedAt: new Date().toISOString() };
+      document.getElementById('caseNameHint').textContent = '已生成编号：' + name;
+      window.__caseLastPayload = payload;               // 最后一条（兼容旧核验）
+      if (!Array.isArray(window.__caseRecords)) window.__caseRecords = [];
+      window.__caseRecords.push(payload);               // 当前场景累计录入的每条信息
+      const id = await CaseDB.add(payload);             // 落本地库（等待写入，取得 id 供后续追加）
+      payload.id = id;
+      window.__caseActiveId = id;                       // 后续「继续下一个」追加到本案例
+      window.__caseActiveName = name;
+    }
     mask.classList.remove('on');
     busy.classList.remove('hidden');
     setTimeout(() => {
       busy.classList.add('hidden');
       const n = window.__caseRecords.length;
-      document.getElementById('caseOkHint').textContent =
-        `案例「${name}」已保存到本地案例库（当前场景第 ${n} 条）`;
+      document.getElementById('caseOkHint').textContent = isAppend
+        ? `已向案例「${name}」追加第 ${matCount} 条素材（当前场景第 ${n} 条）`
+        : `案例「${name}」已保存到本地案例库（当前场景第 ${n} 条）`;
       document.getElementById('caseOkNext').style.display = '';
       okOv.classList.remove('hidden');
     }, 2000);
   };
-  // 继续下一个：保留当前场景的累计记录，清空本条字段，回到录入弹窗录下一条
+  // 继续下一个：沿用同一案例的命名与定位，仅清空本条度数/照片/备注；下一提交作为素材追加到该案例
   document.getElementById('caseOkNext').onclick = () => {
     okOv.classList.add('hidden');
-    resetCaseFields();
-    openCaseMask();   // 回到录入弹窗，body 保持锁定
+    resetCaseFields(true);   // 保留案例命名/定位/编号
+    openCaseMask();          // 回到录入弹窗，body 保持锁定
   };
   // 完成录入：结束当前场景的录入，关闭成功框并解锁 body（记录保留在 __caseRecords 供核验）
   document.getElementById('caseOkConfirm').onclick = () => {
@@ -4000,6 +4059,40 @@ function caseLibInit(){
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const fmtTime = iso => { try { const d = new Date(iso); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); } catch(e){ return iso; } };
+
+  /* ---------- 素材评语弹窗（四行输入框，保存到对应明细） ---------- */
+  const cmtMask = document.getElementById('caseCmtMask');
+  const cmtText = document.getElementById('caseCmtText');
+  let cmtTargetId = null, cmtTargetIdx = 0;
+  const openComment = async (id, idx) => {
+    const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
+    const m = buildCaseItems(r)[idx]; if (!m) return;
+    cmtTargetId = id; cmtTargetIdx = idx;
+    document.getElementById('caseCmtTarget').textContent = `素材明细 ${idx+1} · ${itemDirText(m)}`;
+    cmtText.value = m.comment || '';
+    cmtMask.classList.add('on');
+    setTimeout(() => { try { cmtText.focus(); } catch(e){} }, 50);
+  };
+  const closeComment = () => { cmtMask.classList.remove('on'); cmtTargetId = null; };
+  document.getElementById('caseCmtClose').onclick = closeComment;
+  cmtMask.addEventListener('touchmove', e => { const modal = cmtMask.querySelector('.rk-modal'); if (modal && !modal.contains(e.target)) e.preventDefault(); }, { passive:false });
+  document.getElementById('caseCmtSave').onclick = async () => {
+    if (!cmtTargetId) return;
+    const val = cmtText.value.trim();
+    const id = cmtTargetId, idx = cmtTargetIdx;
+    const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
+    if (idx === 0) await CaseDB.update(id, { comment: val });
+    else {
+      if (!Array.isArray(r.materials)) r.materials = [];
+      const mi = idx - 1;
+      while (r.materials.length <= mi) r.materials.push({});
+      r.materials[mi].comment = val;
+      await CaseDB.update(id, { materials: r.materials });
+    }
+    closeComment();
+    const item = listEl.querySelector('.case-lib-item[data-id="'+id+'"]');
+    if (item){ const host = item.querySelector('.case-detail'); if (host.style.display !== 'none') await showDetail(id, host); }
+  };
 
   /* ---------- 追加素材弹窗 ---------- */
   const matMask = document.getElementById('caseMatMask');
@@ -4069,11 +4162,35 @@ function caseLibInit(){
     });
     await CaseDB.update(matTargetId, { materials:r.materials });
     closeMat();
-    renderList();
-    // 若该案例详情正展开，刷新之
-    const item = listEl.querySelector('.case-lib-item[data-id="'+matTargetId+'"]');
-    if (item){ const host = item.querySelector('.case-detail'); if (host && host.style.display !== 'none') await showDetail(matTargetId, host); }
+    // 追加后重建列表；若该案例详情原本展开，则重新展开并刷新素材明细
+    const before = listEl.querySelector('.case-lib-item[data-id="'+matTargetId+'"]');
+    const wasOpen = !!(before && before.querySelector('.case-detail').style.display !== 'none');
+    await renderList();
+    if (wasOpen){
+      const item = listEl.querySelector('.case-lib-item[data-id="'+matTargetId+'"]');
+      if (item){ await showDetail(matTargetId, item.querySelector('.case-detail')); }
+    }
   };
+
+  // 案例详情中的「素材明细」：主记录作为第 1 条，后续追加的 materials 为第 2..N 条
+  const buildCaseItems = r => {
+    const main = {
+      name:r.name, location:r.location, scene:r.scene,
+      deg:r.degInfo ? r.degInfo.deg : null, degInfo:r.degInfo||null,
+      snapshot:r.snapshot||[], photoData:r.photoData||null,
+      note:r.note||'', comment:r.comment||'', submittedAt:r.submittedAt
+    };
+    const mats = (r.materials||[]).map(m => ({
+      name:r.name, location:r.location, scene:m.scene||r.scene,
+      deg:m.deg, degInfo:m.degInfo||null,
+      snapshot:m.snapshot||r.snapshot||[], photoData:m.photoData||null,
+      note:m.note||'', comment:m.comment||'', submittedAt:m.addedAt||r.submittedAt
+    }));
+    return [main].concat(mats);
+  };
+  const itemDirText = m => m.degInfo
+    ? `${Math.round(m.degInfo.deg*10)/10}° · ${m.degInfo.m}山（${m.degInfo.palace||'—'}宫）· ${m.degInfo.dir||''}`
+    : (m.deg != null ? `${m.deg}°` : '未测方位');
 
   const renderList = async () => {
     const rows = await CaseDB.all();
@@ -4082,55 +4199,67 @@ function caseLibInit(){
       listEl.innerHTML = '<div class="case-lib-empty">暂无案例记录。请在「案例录入」中提交后查看。</div>';
       return;
     }
-    listEl.innerHTML = rows.slice().reverse().map((r, i) => {
-      const realIdx = rows.length - i;
-      const deg = r.degInfo ? (Math.round(r.degInfo.deg*10)/10)+'° · '+r.degInfo.m+'山' : '未测度数';
-      const note = r.note ? ' · '+esc(r.note.slice(0,16))+(r.note.length>16?'…':'') : '';
+    listEl.innerHTML = rows.slice().reverse().map(r => {
       const title = r.name || r.scene || '—';
-      const loc = r.location ? ' · ' + esc(r.location) : '';
-      const matN = (r.materials || []).length;
       return `<div class="case-lib-item" data-id="${r.id}">
-        <div class="case-lib-item-hd">
-          <span class="case-lib-idx">${realIdx}</span>
-          <span class="case-lib-title">${esc(title)}<div class="case-lib-meta">${esc(r.scene||'')}${loc} · ${esc(deg)} · ${fmtTime(r.submittedAt)}${note}</div></span>
-          ${r.photoData ? '<span class="case-lib-photo">📷有图</span>' : ''}
-          <button type="button" class="case-lib-mat" data-mat="${r.id}">+素材${matN ? '('+matN+')' : ''}</button>
-          <button type="button" class="case-lib-del" data-del="${r.id}">删除</button>
-        </div>
+        <div class="case-lib-item-hd"><span class="case-lib-title">${esc(title)}</span></div>
         <div class="case-detail" data-detail="${r.id}" style="display:none;"></div>
       </div>`;
     }).join('');
   };
 
+  // 点案例名 → 展开素材明细列表（仅序号 / 方位信息 / 删除按钮）
   const showDetail = async (id, host) => {
     const rows = await CaseDB.all();
     const r = rows.find(x => x.id === id); if (!r) return;
-    const snap = (r.snapshot||[]).map(([k,v]) => `<div class="k">${esc(k)}</div><div class="v">${esc(v)}</div>`).join('');
-    const deg = r.degInfo ? `${Math.round(r.degInfo.deg*10)/10}° · ${r.degInfo.m}山（${r.degInfo.palace}宫）· ${r.degInfo.dir}` : '未测';
-    const mats = r.materials || [];
-    const matsHtml = mats.length ? `<div class="case-mats"><div class="case-mats-hd">追加素材（${mats.length}）</div>` +
-      mats.map((m, i) => {
-        const md = m.degInfo ? `${Math.round(m.degInfo.deg*10)/10}° · ${m.degInfo.m}山（${m.degInfo.palace}宫）· ${m.degInfo.dir}` : (m.deg != null ? m.deg+'°' : '未测方位');
-        const thumb = m.photoData ? `<img class="case-mat-thumb" src="${m.photoData}" alt="形峦照片">` : '<div class="case-mat-thumb-none">无图</div>';
-        return `<div class="case-mat-item">
-          ${thumb}
-          <div class="case-mat-info"><span class="mk">方位：</span>${esc(md)}<br>
-            <span class="mk">形峦：</span>${esc(m.note)||'—'}<br>
-            <span class="mk">时间：</span>${fmtTime(m.addedAt)}</div>
-          <button type="button" class="case-mat-del" data-matdel="${r.id}" data-matidx="${i}">删除</button>
-        </div>`;
-      }).join('') + '</div>' : '';
-    host.innerHTML =
-      `<div class="case-detail-grid">
-        <div class="k">案例编号</div><div class="v">${esc(r.name||'—')}</div>
-        <div class="k">当前定位</div><div class="v">${esc(r.location)||'—'}</div>
-        <div class="k">坐山朝向</div><div class="v">${esc(r.scene||'—')}</div>
-        <div class="k">方位度数</div><div class="v">${esc(deg)}</div>
-        <div class="k">备注说明</div><div class="v">${esc(r.note)||'—'}</div>
-        <div class="k">录入时间</div><div class="v">${fmtTime(r.submittedAt)}</div>
-        ${snap}
-      </div>` + (r.photoData ? `<img class="case-detail-photo" src="${r.photoData}" alt="实景照片">` : '') + matsHtml;
+    const items = buildCaseItems(r);
+    host.innerHTML = `<div class="case-mats"><div class="case-mats-hd">素材明细（${items.length}）</div>` +
+      items.map((m, i) => `<div class="case-mat-item" data-matitem="${id}" data-matidx="${i}">
+        <div class="case-mat-row">
+          <span class="case-mat-no">${i+1}</span>
+          <span class="case-mat-dir">${esc(itemDirText(m))}</span>
+          <button type="button" class="case-mat-cmt" data-comment="${id}" data-matidx="${i}">${m.comment?'评语✓':'评语'}</button>
+          <button type="button" class="case-mat-del" data-matdel="${id}" data-matidx="${i}">删除</button>
+        </div>
+        <div class="case-mat-body" data-matbody="${id}" data-matidx="${i}"></div>
+      </div>`).join('') +
+      `</div><button type="button" class="case-mat-add" data-mat="${id}">+ 追加素材</button>`;
     host.style.display = '';
+  };
+
+  // 点某条素材明细 → 展开具体内容，字段与录入界面一致：案例命名 / 坐山朝向 / 方位度数 / 实景拍照 / 备注说明
+  const showMatBody = async (caseId, idx, bodyEl) => {
+    const rows = await CaseDB.all(); const r = rows.find(x => x.id === caseId); if (!r) return;
+    const m = buildCaseItems(r)[idx]; if (!m) return;
+    const deg = m.degInfo
+      ? `${Math.round(m.degInfo.deg*10)/10}° · ${m.degInfo.m}山（${m.degInfo.palace||'—'}宫）· ${m.degInfo.dir||''}${m.degInfo.range?' · '+m.degInfo.range:''}`
+      : (m.deg != null ? `${m.deg}°` : '未测');
+    bodyEl.innerHTML = `
+      <div class="case-sect"><h4>案例命名</h4>
+        <div class="case-detail-grid">
+          <div class="k">定位</div><div class="v">${esc(m.location)||'—'}</div>
+          <div class="k">名称</div><div class="v">${esc(m.name)||'—'}</div>
+        </div>
+      </div>
+      <div class="case-sect"><h4>坐山朝向</h4>
+        <div class="case-mat-dir">${esc(m.scene)||'—'}</div>
+      </div>
+      <div class="case-sect"><h4>方位度数</h4>
+        <div class="case-detail-grid">
+          <div class="k">度数</div><div class="v">${esc(deg)}</div>
+          <div class="k">山</div><div class="v">${m.degInfo ? esc(m.degInfo.m)||'—' : '未测'}</div>
+        </div>
+      </div>
+      <div class="case-sect"><h4>实景拍照</h4>
+        ${m.photoData ? `<img class="case-detail-photo" src="${m.photoData}" alt="实景照片">` : '<div class="case-note-view">未拍摄</div>'}
+      </div>
+      <div class="case-sect"><h4>备注说明</h4>
+        <div class="case-note-view">${esc(m.note)||'—'}</div>
+      </div>
+      ${m.comment ? `<div class="case-sect"><h4>评语</h4>
+        <div class="case-note-view">${esc(m.comment)}</div>
+      </div>` : ''}`;
+    bodyEl.style.display = 'block';
   };
 
   document.getElementById('btnCaseLib').onclick = () => {
@@ -4145,25 +4274,32 @@ function caseLibInit(){
   }, { passive:false });
 
   listEl.addEventListener('click', async e => {
-    const del = e.target.closest('[data-del]');
-    if (del){ e.stopPropagation();
-      const id = +del.dataset.del;
-      if (confirm('确定删除这条案例记录？')){ await CaseDB.remove(id); renderList(); }
-      return;
-    }
     const matDel = e.target.closest('[data-matdel]');
     if (matDel){ e.stopPropagation();
       const id = +matDel.dataset.matdel, idx = +matDel.dataset.matidx;
-      if (confirm('确定删除这条追加素材？')){
-        const rows = await CaseDB.all(); const r = rows.find(x => x.id === id);
-        if (r && Array.isArray(r.materials)){ r.materials.splice(idx, 1); await CaseDB.update(id, { materials:r.materials }); }
-        const item = matDel.closest('.case-lib-item'); const host = item.querySelector('.case-detail');
-        await showDetail(id, host); renderList();
+      if (idx === 0){
+        if (!confirm('确定删除这条案例（含全部素材明细）？')) return;
+        await CaseDB.remove(id); renderList(); return;
       }
+      if (!confirm('确定删除这条素材明细？')) return;
+      const rows = await CaseDB.all(); const r = rows.find(x => x.id === id);
+      if (r && Array.isArray(r.materials)){ r.materials.splice(idx-1, 1); await CaseDB.update(id, { materials:r.materials }); }
+      const item = matDel.closest('.case-lib-item'); const host = item.querySelector('.case-detail');
+      await showDetail(id, host);
       return;
     }
+    const cmtBtn = e.target.closest('[data-comment]');
+    if (cmtBtn){ e.stopPropagation(); openComment(+cmtBtn.dataset.comment, +cmtBtn.dataset.matidx); return; }
     const matBtn = e.target.closest('[data-mat]');
     if (matBtn){ e.stopPropagation(); openMat(+matBtn.dataset.mat); return; }
+    const row = e.target.closest('.case-mat-row');
+    if (row){
+      const itemEl = row.closest('.case-mat-item');
+      const body = itemEl.querySelector('.case-mat-body');
+      if (body.style.display === 'block') body.style.display = 'none';
+      else await showMatBody(+body.dataset.matbody, +body.dataset.matidx, body);
+      return;
+    }
     const hd = e.target.closest('.case-lib-item-hd');
     if (hd){
       const item = hd.closest('.case-lib-item');
@@ -7118,7 +7254,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v146 · 2026-12-22';
+const APP_VER = 'v149 · 2026-12-22';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
