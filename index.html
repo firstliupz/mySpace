@@ -368,6 +368,7 @@
   #caseMask .at-btn:hover, #caseMatMask .at-btn:hover{background:#e3e9f0;}
   .case-deg-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
   .case-deg-row .deg-input{width:96px; flex:0 0 96px;}
+  .case-dist-unit{font-size:13px; font-weight:600; color:#5b6472; flex:0 0 auto;}
   .case-mtn{display:inline-block; min-width:56px; padding:5px 8px; border:1px solid var(--border);
     border-radius:7px; background:#fff; font-weight:700; color:#b45309; text-align:center;}
   .case-photo-btn{padding:8px 16px; font-size:13px; border:1px solid #c9d2dd; background:#eef2f6;
@@ -410,16 +411,26 @@
   .case-lib-del{padding:3px 9px; font-size:11.5px; color:#b91c1c; background:#fef2f2;
     border:1px solid #fecaca; border-radius:999px; cursor:pointer; white-space:nowrap;}
   .case-lib-del:hover{background:#fee2e2;}
-  .case-detail-grid{display:grid; grid-template-columns:72px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
+  .case-detail-grid{display:grid; grid-template-columns:52px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
   .case-detail-grid .k{color:#8a93a0;}
-  .case-detail-grid .v{color:#1f2733; font-weight:600; word-break:break-all;}
+  .case-detail-grid .v{color:#1f2733; font-weight:600; word-break:break-all; min-width:0;}
   .case-detail-photo{display:block; margin:8px 0 0; max-width:100%; max-height:260px; border-radius:8px; border:1px solid var(--border); cursor:zoom-in;}
   .case-detail-photo:hover{border-color:#0f766e;}
   .case-photo-preview{cursor:zoom-in;}
-  .case-loc-link{color:#0f766e; text-decoration:underline; text-underline-offset:2px; cursor:pointer; word-break:break-all;}
-  .case-loc-wrap{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
-  .case-loc-copy{padding:3px 10px; font-size:11.5px; line-height:1.5; color:#0f766e; background:#ecfdf5; border:1px solid #a7f3d0;
+  .case-loc-link{color:#0f766e; text-decoration:underline; text-underline-offset:2px; cursor:pointer; white-space:nowrap; word-break:keep-all;
+    flex:0 1 auto; min-width:0;}
+  .case-loc-ico{font-size:11px; margin-left:1px;}
+  .case-loc-wrap{display:flex; align-items:center; gap:6px; flex-wrap:nowrap; min-width:0; max-width:100%;}
+  .case-loc-copy{padding:2px 8px; font-size:11px; line-height:1.45; color:#0f766e; background:#ecfdf5; border:1px solid #a7f3d0;
     border-radius:999px; cursor:pointer; flex:0 0 auto; white-space:nowrap;}
+  /* 超窄屏（≤359px，如 iPhone SE 320）：进一步收紧列宽与字号，保证坐标与复制按钮仍同一行 */
+  @media (max-width:359px){
+    .case-mat-body .case-detail-grid{grid-template-columns:36px 1fr; column-gap:6px;}
+    .case-loc-wrap{gap:4px;}
+    .case-loc-link{font-size:11px;}
+    .case-loc-ico{font-size:10px;}
+    .case-loc-copy{padding:2px 6px; font-size:10.5px;}
+  }
   .case-loc-copy:hover{background:#d1fae5;}
   .case-loc-copy.done{color:#fff; background:#0f766e; border-color:#0f766e;}
   .case-map-btn{padding:8px 10px !important; min-height:42px; font-size:13px !important; color:#0f766e !important;
@@ -872,6 +883,13 @@
         <button type="button" id="casePhotoRetake" class="case-photo-btn case-photo-retake" style="display:none;">删除重拍</button>
         <input type="file" id="casePhotoInput" accept="image/*" capture="environment" style="display:none;">
         <img id="casePhotoPreview" class="case-photo-preview" style="display:none;" alt="实景照片预览">
+      </div>
+      <div class="case-sect">
+        <h4>距离</h4>
+        <div class="case-deg-row">
+          <input type="number" id="caseDist" class="deg-input" min="0" step="0.1" inputmode="decimal" placeholder="输入距离">
+          <span class="case-dist-unit">米</span>
+        </div>
       </div>
       <div class="case-sect">
         <h4>备注说明</h4>
@@ -4127,6 +4145,7 @@ function caseInit(){
     }
     syncCaseMapBtn();
     degEl.value = ''; mtnEl.textContent = '未测'; infoEl.textContent = '—';
+    document.getElementById('caseDist').value = '';
     document.getElementById('caseNote').value = '';
     clearPhoto();
   };
@@ -4252,6 +4271,8 @@ function caseInit(){
     document.getElementById('caseName').value = name;    // 自动编号写回输入框，便于「继续下一个」沿用同一命名
     const location = document.getElementById('caseLocation').value.trim();
     const degInfo = (function(){ const r = parseFloat(degEl.value); return isNaN(r) ? null : caseDegInfo(r); })();
+    const distRaw = parseFloat(document.getElementById('caseDist').value);
+    const distance = (!isNaN(distRaw) && distRaw >= 0) ? Math.round(distRaw * 100) / 100 : null;   // 实景距离（米）
     const note = document.getElementById('caseNote').value.trim();
     const activeId = window.__caseActiveId;
     let isAppend = false, matCount = 0;
@@ -4267,6 +4288,7 @@ function caseInit(){
           scene: sitM + '山' + faceM + '向',
           snapshot: caseCollectSnapshot(),
           photoData: photoData || null,
+          distance,
           note,
           addedAt: new Date().toISOString()
         });
@@ -4275,7 +4297,7 @@ function caseInit(){
       }
     }
     if (isAppend){
-      const last = { name, location, scene: sitM + '山' + faceM + '向', degInfo, note,
+      const last = { name, location, scene: sitM + '山' + faceM + '向', degInfo, distance, note,
         photoData: photoData || null, kind:'material', parentId: activeId, submittedAt: new Date().toISOString() };
       window.__caseLastPayload = last;
       if (!Array.isArray(window.__caseRecords)) window.__caseRecords = [];
@@ -4288,6 +4310,7 @@ function caseInit(){
         degInfo,
         photo: photoData ? '已拍摄' : '未拍摄',
         photoData: photoData || null,                   // 实景照片 dataURL（本地持久化）
+        distance,                                       // 实景距离（米）
         note,
         submittedAt: new Date().toISOString() };
       document.getElementById('caseNameHint').textContent = '已生成编号：' + name;
@@ -4467,12 +4490,14 @@ function caseLibInit(){
       name:r.name, location:r.location, scene:r.scene,
       deg:r.degInfo ? r.degInfo.deg : null, degInfo:r.degInfo||null,
       snapshot:r.snapshot||[], photoData:r.photoData||null,
+      distance:r.distance != null ? r.distance : null,
       note:r.note||'', comment:r.comment||'', submittedAt:r.submittedAt
     };
     const mats = (r.materials||[]).map(m => ({
       name:r.name, location:r.location, scene:m.scene||r.scene,
       deg:m.deg, degInfo:m.degInfo||null,
       snapshot:m.snapshot||r.snapshot||[], photoData:m.photoData||null,
+      distance:m.distance != null ? m.distance : null,
       note:m.note||'', comment:m.comment||'', submittedAt:m.addedAt||r.submittedAt
     }));
     return [main].concat(mats);
@@ -4526,7 +4551,7 @@ function caseLibInit(){
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === caseId); if (!r) return;
     const m = buildCaseItems(r)[idx]; if (!m) return;
     const locHtml = m.location
-      ? `<span class="case-loc-wrap"><a href="javascript:void(0)" class="case-loc-link" data-openmap="${esc(m.location)}">${esc(m.location)} 🗺</a><button type="button" class="case-loc-copy" data-copyloc="${esc(m.location)}">复制</button></span>`
+      ? `<span class="case-loc-wrap"><a href="javascript:void(0)" class="case-loc-link" data-openmap="${esc(m.location)}">${esc(m.location)}<span class="case-loc-ico">🗺</span></a><button type="button" class="case-loc-copy" data-copyloc="${esc(m.location)}">复制</button></span>`
       : '—';
     bodyEl.innerHTML = `
       <div class="case-sect"><h4>案例命名</h4>
@@ -4537,6 +4562,9 @@ function caseLibInit(){
       </div>
       <div class="case-sect"><h4>实景拍照</h4>
         ${m.photoData ? `<img class="case-detail-photo" src="${m.photoData}" alt="实景照片（点击放大）" title="点击放大查看">` : '<div class="case-note-view">未拍摄</div>'}
+      </div>
+      <div class="case-sect"><h4>距离</h4>
+        <div class="case-note-view">${m.distance != null ? esc(m.distance) + ' 米' : '—'}</div>
       </div>
       <div class="case-sect"><h4>备注说明</h4>
         <div class="case-note-view">${esc(m.note)||'—'}</div>
@@ -7593,7 +7621,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v155 · 2026-12-23';
+const APP_VER = 'v157 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
