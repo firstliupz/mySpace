@@ -30,6 +30,35 @@
   .compass-card{background:var(--card); border:1px solid var(--border); border-radius:14px;
     padding:14px; align-self:center; width:100%; max-width:560px; box-shadow:0 1px 4px rgba(20,30,50,.05);}
   #compass{width:100%; height:auto; display:block; user-select:none;}
+  /* ===== v167 推理：多年 / 逐月推演盘 ===== */
+  .reason-btn{padding:5px 14px; font-size:13.5px; font-weight:600; color:#fff; background:#2563eb;
+    border:1px solid #2563eb; border-radius:999px; cursor:pointer; line-height:1.5;}
+  .reason-btn.on{background:#1e40af;}
+  .reason-panel{background:var(--card); border:1px solid var(--border); border-radius:12px;
+    padding:10px 14px; display:flex; flex-direction:column; gap:8px;}
+  .reason-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+  .reason-row-label{font-size:13px; font-weight:600; color:#4a5361; min-width:34px;}
+  .reason-btns{display:flex; gap:6px; flex-wrap:wrap;}
+  .reason-btn-year{padding:5px 12px; font-size:13px; color:#334155; background:#f7f9fb;
+    border:1px solid var(--border); border-radius:8px; cursor:pointer;}
+  .reason-btn-year:hover{background:#e9f0fb; border-color:#bcd0f5;}
+  .reason-btn-year.on{background:#2563eb; border-color:#2563eb; color:#fff; font-weight:600;}
+  .reason-status{font-size:12px; color:var(--muted);}
+  .reason-status:empty{display:none;}
+  .reason-discs{display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr));
+    gap:14px; width:100%; max-width:1180px; align-self:center;}
+  .reason-disc{background:var(--card); border:1px solid var(--border); border-radius:12px;
+    overflow:hidden; box-shadow:0 1px 4px rgba(20,30,50,.05);}
+  .reason-disc-head{display:flex; align-items:center; gap:8px; padding:8px 12px;
+    border-bottom:1px solid var(--border); background:#fafbfc;}
+  .reason-disc-title{font-size:13.5px; font-weight:700; color:#1f2937;}
+  .reason-month-disc .reason-disc-title{cursor:pointer; font-weight:600; font-size:12.5px;}
+  .reason-exp-btn, .reason-close-btn{margin-left:auto; padding:3px 9px; font-size:12px;
+    color:#2563eb; background:#eef3fd; border:1px solid #d5e3fb; border-radius:6px; cursor:pointer; white-space:nowrap;}
+  .reason-exp-btn.on{background:#2563eb; color:#fff; border-color:#2563eb;}
+  .reason-close-btn{color:#64748b; background:#f1f5f9; border-color:#e2e8f0;}
+  .reason-disc-body{padding:4px;}
+  .reason-disc-body svg{width:100%; height:auto; display:block; user-select:none;}
   .panel{width:392px; flex:0 0 392px; display:flex; flex-direction:column; gap:14px;}
   .card{background:var(--card); border:1px solid var(--border); border-radius:12px; padding:14px 16px;
     box-shadow:0 1px 4px rgba(20,30,50,.05);}
@@ -148,7 +177,11 @@
        再点开长内容（九十八项参考因素详情）时，内层 scrollHeight 仍按短内容计，遂「只见上几行、滑不下去」，
        退出重进一次方复常——正是滚动范围迟滞之征。故遮罩改 overflow:hidden，滚动只由 .rk-modal 承担。 */
   .rk-mask{position:fixed; inset:0; background:rgba(0,0,0,.45); display:none; align-items:flex-start;
-    z-index:9999; padding:18px; overflow:hidden; overscroll-behavior:contain;}
+    z-index:9999;
+    padding:calc(env(safe-area-inset-top, 0px) + 18px) 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+    overflow:hidden; overscroll-behavior:contain;}
+  /* 案例库弹窗高度再收一档：即便三层明细全展开，也不顶满屏 */
+  #caseLibMask .rk-modal{max-height:calc(100% - 12px);}
   .rk-mask.on{display:flex;}
   /* v103：高度口径用 100%（＝视口 − 上下各 18px 遮罩留白），弃 84vh——iOS 的 vh 为「大视口」，
      地址栏伸缩会令其抖动并把弹窗底部顶出屏外；min-height:0 使 flex 子项可被压低、溢出时正常滚。 */
@@ -479,6 +512,8 @@
   .case-submit-btn:hover{background:#1740b5;}
   /* 追加素材弹窗（盖在案例库之上，低于指南针 10050） */
   #caseMatMask{z-index:10020;}
+  #caseMatTarget{display:block;}
+  .case-mat-scene{margin-bottom:6px;}
   #caseCmtMask{z-index:10030;}
   #casePhotoViewMask{z-index:10040;}
   .case-photo-view-img{display:block; width:100%; max-height:62vh; object-fit:contain;
@@ -488,20 +523,20 @@
   .case-lib-mat{padding:4px 10px; font-size:11.5px; color:#0f766e; background:#ecfdf5;
     border:1px solid #a7f3d0; border-radius:999px; cursor:pointer; white-space:nowrap; font-weight:600;}
   .case-lib-mat:hover{background:#d1fae5;}
-  .case-mats{margin-top:6px; border-top:1px dashed var(--border); padding-top:8px;}
-  .case-mats-hd{font-size:12px; font-weight:700; color:#5b6472; margin-bottom:6px;}
-  .case-mat-item{background:#fff; border:1px solid var(--border); border-radius:8px; margin-bottom:6px; overflow:hidden;}
-  .case-mat-row{display:flex; align-items:center; gap:8px; padding:8px 10px; cursor:pointer;}
+  .case-mats{margin-top:4px; border-top:1px dashed var(--border); padding-top:6px;}
+  .case-mats-hd{font-size:12px; font-weight:700; color:#5b6472; margin-bottom:4px;}
+  .case-mat-item{background:#fff; border:1px solid var(--border); border-radius:8px; margin-bottom:5px; overflow:hidden;}
+  .case-mat-row{display:flex; align-items:center; gap:8px; padding:6px 10px; cursor:pointer;}
   .case-mat-no{min-width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%;
     background:#7c3aed; color:#fff; font-size:11px; font-weight:700; flex:0 0 20px;}
   .case-mat-dir{flex:1; min-width:0; font-size:12.5px; color:#374151; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-  .case-mat-body{display:none; padding:0 10px 8px; border-top:1px solid #f0f2f5;}
-  .case-mat-body .case-sect{margin:0; padding:5px 0; border-bottom:1px dashed #eef1f5;}
+  .case-mat-body{display:none; padding:0 10px 6px; border-top:1px solid #f0f2f5;}
+  .case-mat-body .case-sect{margin:0; padding:4px 0; border-bottom:1px dashed #eef1f5;}
   .case-mat-body .case-sect:last-child{border-bottom:none; padding-bottom:0;}
-  .case-mat-body .case-sect h4{font-size:12px; font-weight:700; color:#5b6472; margin:0 0 2px;}
-  .case-mat-body .case-detail-grid{row-gap:2px; line-height:1.4;}
-  .case-mat-body .case-note-view{font-size:12.5px; color:#374151; line-height:1.45; white-space:pre-wrap; word-break:break-all;}
-  .case-mat-body .case-detail-photo{margin-top:3px; max-height:150px;}
+  .case-mat-body .case-sect h4{font-size:12px; font-weight:700; color:#5b6472; margin:0 0 1px;}
+  .case-mat-body .case-detail-grid{row-gap:1px; line-height:1.35;}
+  .case-mat-body .case-note-view{font-size:12.5px; color:#374151; line-height:1.4; white-space:pre-wrap; word-break:break-all;}
+  .case-mat-body .case-detail-photo{margin-top:3px; max-height:110px;}
   .case-note-view{font-size:12.5px; color:#374151; line-height:1.6; white-space:pre-wrap; word-break:break-all;}
   .case-mat-add{display:block; width:100%; margin-top:8px; padding:7px; font-size:12px; font-weight:700;
     color:#0f766e; background:#ecfdf5; border:1px dashed #a7f3d0; border-radius:8px; cursor:pointer;}
@@ -564,6 +599,10 @@
     .compass-card{padding:3px; margin-left:-10px; margin-right:-10px;
       width:auto; max-width:none; align-self:stretch;
       border-left:none; border-right:none; border-radius:0;}
+    .reason-panel{padding:8px 10px; gap:6px;}
+    .reason-btn-year{padding:6px 10px; font-size:13.5px;}
+    .reason-discs{grid-template-columns:1fr; gap:10px;}
+    .reason-disc-head{padding:6px 10px;}
     .panel{width:auto; flex:1 1 auto;}
     .row{gap:8px;}
     .row select{font-size:16px; flex:1 1 auto; min-width:0; padding:8px 10px;}  /* iOS:16px 以上防焦点缩放 */
@@ -705,14 +744,21 @@
 <div class="screen hidden" id="screenCompass">
   <header>
     <h1>峦头无假 理气无真</h1>
+    <button class="reason-btn" id="btnReason" type="button">推理</button>
     <span class="sub" id="sitSummary"></span>
     <span class="ver-tag" id="verTagCompass"></span>
   </header>
   <main>
-    <section class="compass-card">
+    <div class="reason-panel" id="reasonPanel" style="display:none;">
+      <div class="reason-row"><span class="reason-row-label">往前</span><span class="reason-btns" id="reasonPrev"></span></div>
+      <div class="reason-row"><span class="reason-row-label">往后</span><span class="reason-btns" id="reasonNext"></span></div>
+      <div class="reason-status" id="reasonStatus"></div>
+    </div>
+    <section class="compass-card" id="compassCard">
       <!-- viewBox 收紧至实际内容边界（含盘顶/盘底「X向」「坐·X山」标签的字形外扩），等效放大约 5.5% -->
       <svg id="compass" viewBox="22 22 956 956" xmlns="http://www.w3.org/2000/svg"></svg>
     </section>
+    <div class="reason-discs" id="reasonDiscs" style="display:none;"></div>
 
     <!-- 分金判读独立模块：位于盘面模块之下、选项卡之上；固定占位，内容变化不影响盘面尺寸 -->
     <div id="fenjinBar" class="fenjin-bar" style="display:none;"></div>
@@ -974,6 +1020,7 @@
         <div class="case-snap" id="caseMatTarget"></div>
       </div>
       <div class="case-sect case-deg-sect">
+        <div class="case-kv case-mat-scene" id="caseMatScene"></div>
         <div class="case-deg-row">
           <label class="at-label case-deg-label" for="matDeg">方位度数：</label>
           <input type="number" id="matDeg" class="deg-input" min="0" max="359.9" step="0.1" placeholder="输入度数">
@@ -2813,6 +2860,7 @@ function renderMarkers(){
   // （中间区域的前／后／坐方／向方 徽标已按需求移除）
 
   // 神煞规则标记（兼容：单山标煞 / 整宫扇面 / 内环 / 长生来去水 / 天星纳甲·翻卦）
+  const centerBadges = [];   // 五黄入中宫：九宫绘毕后于中宫格右上角补标，避免被九宫底色覆盖
   for (const r of Rules.list){
     if (r.stub || !state.rules[r.id]) continue;
     if (r.mods && r.mods.indexOf(curMod()) < 0) continue;   // 模块专属规则仅在本模块绘制
@@ -2924,16 +2972,11 @@ function renderMarkers(){
           'text-anchor':'middle','dominant-baseline':'central','font-family':'"PingFang SC",sans-serif'});
         continue;
       }
-      if (!e.mountains) continue;
-      if (e.center){                                    // 年五黄入中宫：在罗盘中心标注
-        const rc = 28, color = e.color;
-        el('circle', {cx: CX, cy: CY, r: rc, fill: color, 'fill-opacity': e.op || .14,
-          stroke: color, 'stroke-width': e.sw || 3.0}, gMarkers);
-        const t = el('text', {x: CX, y: CY, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-          fill: color, 'font-size': (e.fs || 14) + 'px', 'font-weight': 'bold'}, gMarkers);
-        t.textContent = e.label;
+      if (e.center){                                    // 年/月五黄入中宫（无 mountains 字段，须先于下方空值过滤）
+        centerBadges.push({ label: e.label, color: e.color || color });
         continue;
       }
+      if (!e.mountains) continue;
       if (e.range && e.labelAt !== undefined && e.tag){ // 整宫扇面 + 宫内简标（大游年式：星曜直接画进宫位环带）
         el('path', {d: sectorPath(e.range[0], e.range[1], 250, 350),
           fill: color, 'fill-opacity': .13, stroke: color, 'stroke-width':1.6}, gMarkers);
@@ -2989,6 +3032,11 @@ function renderMarkers(){
   }
   RING_SHIFT = 0;                     // 绘毕归零，避免影响后续绘制与静态盘面
   drawNinePalace();   // 中心：年九宫飞星盘（取代原宅体示意）
+  centerBadges.forEach((b, i) => {    // 五黄入中宫：中宫格右上角白描边小标，不遮山/运/向
+    txt(gMarkers, CX + 32, CY - 27 + i * 12, b.label,
+      {'font-size':9.5, 'font-weight':700, fill:b.color, 'text-anchor':'end',
+       stroke:'#ffffff', 'stroke-width':3, 'paint-order':'stroke'});
+  });
 }
 
 /* ================= 面板 ================= */
@@ -4524,8 +4572,9 @@ function caseLibInit(){
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
     matTargetId = id;
     document.getElementById('caseMatTarget').innerHTML =
-      `<div class="case-kv">案例编号：${esc(r.name||'—')}</div>` +
-      `<div class="case-kv">坐山朝向：${esc(r.scene||'—')}</div>`;
+      `<div class="case-kv">案例编号：${esc(r.name||'—')}</div>`;
+    document.getElementById('caseMatScene').textContent =
+      `坐山朝向：${r.scene||'—'}`;
     matDegEl.value = ''; matMtnEl.textContent = '未测'; matInfoEl.textContent = '—';
     document.getElementById('matDist').value = '';
     document.querySelectorAll('.case-req-err').forEach(el => el.classList.remove('case-req-err'));
@@ -4710,6 +4759,8 @@ function caseLibInit(){
     if (!items.length){ alert('该案例下没有带方位度数的图片可还原。'); return; }
     casePhotoOverlay = { caseId:id, caseName:r.name||'', items };
     renderCasePhotos();
+    reasonCache = {};
+    if (reasonState.active) reasonRefresh();   // v167：推理中还原案例，所有推演盘同步带上案例图片
     closeLib();
   };
 
@@ -4943,7 +4994,145 @@ function render(){
   buildStatic();
   renderMarkers();
   renderResults();
+  // v167：盘面状态变更 → 推理快照缓存失效；若正在推理，同步刷新多盘推演结果（含案例还原图片）
+  if (typeof reasonCache !== 'undefined') reasonCache = {};
+  if (typeof reasonState !== 'undefined' && reasonState.active) reasonRefresh();
 }
+
+/* ===== v167 推理：多年 / 逐月推演盘 =====
+   以「时间输入」所属干支年（立春界）为基准 Y：
+   往前 N 年 → Y, Y-1, …, Y-N（共 N+1 份）；往后 N 年 → Y, Y+1, …, Y+N（共 N+1 份）。
+   每份年盘按该年正月（寅月，节气月建）起推；点「按月展开」再按该年十二节气月各出一份推演盘。
+   所有与时间相关的推算要素（戊己都天、年/月三煞五黄、九宫飞星/宅命盘、元运）均复用主盘引擎，
+   仅临时覆写 state.testMs 生成快照；已还原到盘面的案例图片随每次快照一并带上。 */
+const REASON_JIE = ['立春','惊蛰','清明','立夏','芒种','小暑','立秋','白露','寒露','立冬','大雪','小寒'];
+const REASON_MONTH_NUM = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+const REASON_MONTH_BRANCH = ['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];
+const reasonState = { active:false, dir:'', count:0, years:[], expanded:{} };
+let reasonCache = {};
+
+function reasonMonthMs(Y, k){
+  // 干支年 Y 之第 k 个节气月（k=0 寅月/正月 … k=11 丑月/腊月）；取节后一日，稳妥落在当月内
+  const jy = (k === 11) ? Y + 1 : Y;
+  return rkTermMs(jy, REASON_JIE[k]) + 86400000;
+}
+function reasonBaseYear(){ return ganzhiYearOf(state.testMs).year; }
+function reasonSnap(Y, k){
+  const key = Y + '-' + k;
+  if (reasonCache[key]) return reasonCache[key];
+  const saved = state.testMs;
+  state.testMs = reasonMonthMs(Y, k);
+  try {
+    ROT = (((360 - state.faceDeg) % 360 + 360) % 360);
+    svg.innerHTML = '';
+    buildStatic();       // 末尾 renderCasePhotos() 将已还原的案例图片一并绘入
+    renderMarkers();     // 含全部规则标记与中央九宫飞星/宅命盘
+    return (reasonCache[key] = svg.innerHTML);
+  } finally {
+    state.testMs = saved;
+  }
+}
+function reasonDiscHtml(Y, k, isYear){
+  const title = isYear ? `${Y}年` : `${Y}年 ${REASON_MONTH_NUM[k]}月（${REASON_MONTH_BRANCH[k]}月）`;
+  const head = isYear
+    ? `<span class="reason-disc-title">${title}</span>` +
+      `<button class="reason-exp-btn${reasonState.expanded[Y] ? ' on' : ''}" type="button" data-year="${Y}">${reasonState.expanded[Y] ? '收起月份' : '按月展开'}</button>`
+    : `<span class="reason-disc-title" data-close-month="${Y}-${k}" title="点击收起">${title}</span>` +
+      `<button class="reason-close-btn" type="button" data-close-month="${Y}-${k}">收起</button>`;
+  return `<div class="reason-disc${isYear ? ' reason-year-disc' : ' reason-month-disc'}" data-year="${Y}"${isYear ? '' : ` data-month="${k}"`}>` +
+    `<div class="reason-disc-head">${head}</div>` +
+    `<div class="reason-disc-body"><svg viewBox="22 22 956 956" xmlns="http://www.w3.org/2000/svg">${reasonSnap(Y, k)}</svg></div>` +
+    `</div>`;
+}
+function reasonRefresh(){
+  if (!reasonState.active || !reasonState.years.length) return;
+  const wrap = document.getElementById('reasonDiscs'), card = document.getElementById('compassCard');
+  if (!wrap) return;
+  let html = '';
+  reasonState.years.forEach(Y => {
+    html += reasonDiscHtml(Y, 0, true);
+    if (reasonState.expanded[Y])
+      for (let k = 1; k < 12; k++)   // k=0 正月即上方年盘本身，跳过避免第一个月重复
+        html += reasonDiscHtml(Y, k, false);
+  });
+  wrap.innerHTML = html;
+  if (card) card.style.display = 'none';
+  wrap.style.display = 'grid';
+}
+function reasonOpen(dir, count){
+  const Y = reasonBaseYear(), years = [];
+  for (let i = 0; i <= count; i++) years.push(dir === 'prev' ? Y - i : Y + i);
+  reasonState.active = true; reasonState.dir = dir; reasonState.count = count;
+  reasonState.years = years; reasonState.expanded = {};
+  reasonCache = {};
+  const panel = document.getElementById('reasonPanel');
+  if (panel) panel.style.display = '';
+  const btn = document.getElementById('btnReason');
+  if (btn){ btn.classList.add('on'); btn.textContent = '退出推理'; }
+  document.querySelectorAll('.reason-btn-year').forEach(b =>
+    b.classList.toggle('on', b.dataset.dir === dir && +b.dataset.count === count));
+  const G = ganzhiYearOf(reasonMonthMs(Y, 0));
+  const st = document.getElementById('reasonStatus');
+  if (st) st.textContent = `基准 ${Y}年（${G.gz}，立春界）· 年盘即正月（寅月）· 按月展开补二月至腊月 · 坐${MOUNTAINS[state.sit]}山 向${MOUNTAINS[opposite(state.sit)]}山`;
+  reasonRefresh();
+}
+function reasonClose(){
+  reasonState.active = false; reasonState.dir = ''; reasonState.count = 0;
+  reasonState.years = []; reasonState.expanded = {};
+  reasonCache = {};
+  const panel = document.getElementById('reasonPanel'), wrap = document.getElementById('reasonDiscs'),
+        card = document.getElementById('compassCard'), btn = document.getElementById('btnReason');
+  if (panel) panel.style.display = 'none';
+  if (wrap){ wrap.style.display = 'none'; wrap.innerHTML = ''; }
+  if (card) card.style.display = '';
+  if (btn){ btn.classList.remove('on'); btn.textContent = '推理'; }
+  const st = document.getElementById('reasonStatus');
+  if (st) st.textContent = '';
+  document.querySelectorAll('.reason-btn-year').forEach(b => b.classList.remove('on'));
+  if (gMarkers) render();     // 恢复单盘（当前「时间输入」基准）
+}
+(function initReason(){
+  const btn = document.getElementById('btnReason'), panel = document.getElementById('reasonPanel'),
+        prev = document.getElementById('reasonPrev'), next = document.getElementById('reasonNext'),
+        wrap = document.getElementById('reasonDiscs');
+  if (!btn || !panel || !prev || !next || !wrap) return;
+  [2,3,4,5,10].forEach(n => {
+    [['prev', prev], ['next', next]].forEach(([dir, host]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'reason-btn-year';
+      b.dataset.dir = dir; b.dataset.count = n; b.textContent = n + '年';
+      host.appendChild(b);
+    });
+  });
+  btn.addEventListener('click', () => {
+    if (reasonState.active){ reasonClose(); return; }
+    panel.style.display = '';
+    btn.classList.add('on'); btn.textContent = '退出推理';
+    reasonState.active = true;
+    const st = document.getElementById('reasonStatus');
+    if (st) st.textContent = '';
+  });
+  panel.addEventListener('click', e => {
+    const b = e.target.closest('.reason-btn-year');
+    if (b) reasonOpen(b.dataset.dir, +b.dataset.count);
+  });
+  wrap.addEventListener('click', e => {
+    const exp = e.target.closest('.reason-exp-btn');
+    if (exp){
+      const Y = +exp.dataset.year;
+      reasonState.expanded[Y] = !reasonState.expanded[Y];
+      reasonRefresh(); return;
+    }
+    const cl = e.target.closest('[data-close-month]');
+    if (cl){
+      const Y = +cl.dataset.closeMonth.split('-')[0];
+      reasonState.expanded[Y] = false;   // 点任意月份盘的「收起」→ 该年全部月份盘一并收起
+      reasonRefresh(); return;
+    }
+    const pin = e.target.closest('.case-photo-pin');
+    if (pin && casePhotoOverlay){ e.stopPropagation(); showCasePhotoViewer(casePhotoOverlay, +pin.dataset.idx); }
+  });
+})();
 
 /* ===== 版本标记：与 sw.js 的 CACHE 版本号保持一致，便于确认手机端实际加载的版本 ===== */
 /* ==========================================================================
@@ -7794,7 +7983,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v166 · 2026-12-23';
+const APP_VER = 'v170 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
@@ -7841,6 +8030,7 @@ function renderModuleGrid(){
 }
 function enterInput(){
   // v125：坐向设定页（home）已移除，非日课模块默认进判读页
+  reasonClose();           // v167：重新进入模块时退出推理，恢复单盘
   clearCasePhotos();       // v153：进入模块时清除已还原到盘面的案例图片（防止跨模块残留）
   lastSitForPhotos = null;
   showScreen(state.module === 'rike' ? 'rike' : 'compass');
@@ -7859,6 +8049,7 @@ function showScreen(name){
 }
 
 document.getElementById('btnBack').addEventListener('click', () => {
+  reasonClose();           // v167：「返回首页」退出推理并复位单盘
   clearCasePhotos();       // v153：「返回首页」清除已还原到盘面的案例图片
   lastSitForPhotos = null;
   showScreen('modules');   // v122：「返回首页」直接回九宫格（原回坐向输入页）
