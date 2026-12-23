@@ -402,6 +402,9 @@
   .case-lib-list{display:flex; flex-direction:column; gap:8px;}
   .case-lib-empty{text-align:center; color:#8a93a0; font-size:13px; padding:28px 10px;}
   .case-lib-item{border:1px solid var(--border); border-radius:9px; padding:10px 12px; background:#fafbfc;}
+  @keyframes caseImportGlow{0%{background:#a7f3d0;}100%{background:#ecfdf5;}}
+  .case-lib-item.case-lib-imported{border-color:#10b981; background:#ecfdf5;
+    box-shadow:0 0 0 2px rgba(16,185,129,.18); animation:caseImportGlow 2s ease-out;}
   .case-lib-item-hd{display:flex; align-items:center; gap:8px; cursor:pointer;}
   .case-lib-title{font-size:13.5px; font-weight:700; color:#1f2733; flex:1;}
   .case-lib-scene{font-size:11.5px; color:#6b7280; white-space:nowrap;}
@@ -434,6 +437,14 @@
   .case-loc-copy:hover{background:#d1fae5;}
   .case-loc-copy.done{color:#fff; background:#0f766e; border-color:#0f766e;}
   #caseMapMask{z-index:10045;}
+  #caseImportMask{z-index:10050;}
+  .case-import-tip{font-size:12px; color:#5b6472; line-height:1.65; background:#f8fafc;
+    border:1px solid var(--border); border-radius:8px; padding:9px 11px; margin-bottom:10px;}
+  .case-import-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
+  .case-import-textarea{width:100%; min-height:110px; padding:9px 10px; font-size:16px; line-height:1.5;
+    border:1px solid var(--border); border-radius:8px; box-sizing:border-box; resize:vertical;
+    font-family:inherit; color:#1f2733; background:#fff;}
+  .case-import-filename{font-size:12px; color:#0f766e; font-weight:600;}
   #caseImgZoomMask{z-index:10060; background:rgba(0,0,0,.9); align-items:center; justify-content:center;}
   #caseImgZoomImg{display:block; max-width:96vw; max-height:92vh; object-fit:contain; border-radius:6px;}
   #caseImgZoomClose{position:fixed; top:12px; right:16px; color:#fff; font-size:32px; font-weight:700; z-index:1;}
@@ -907,9 +918,36 @@
       <div class="case-lib-bar">
         <span class="case-lib-count" id="caseLibCount">共 0 条</span>
         <button type="button" id="caseLibExport" class="case-lib-op">导出 JSON</button>
+        <button type="button" id="caseLibImport" class="case-lib-op">导入 JSON</button>
         <button type="button" id="caseLibClear" class="case-lib-op case-lib-danger">清空全部</button>
       </div>
       <div class="case-lib-list" id="caseLibList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 导入案例 JSON（兼容微信中收到的导出文件） -->
+<div class="rk-mask" id="caseImportMask">
+  <div class="rk-modal" style="max-width:520px;">
+    <div class="rk-modal-hd">导入案例<a href="javascript:void(0)" id="caseImportClose" class="rk-modal-x">&times;</a></div>
+    <div class="rk-modal-bd">
+      <div class="case-import-tip">
+        微信中收到 <b>案例库_日期.json</b> 后，可任选一种方式导入：<br>
+        ① 点开文件 →「…」→「用其他应用打开」→ 选浏览器打开本页 → 点下方「选择 JSON 文件」；<br>
+        ② 或点开文件后全选复制内容，粘贴到下方文本框；<br>
+        ③ 或先「保存到手机」，再用「选择 JSON 文件」从手机文件中选取。<br>
+        导入为<b>合并追加</b>，同名案例也会一并导入；导入后新案例会在列表中高亮显示，不清空现有案例。
+      </div>
+      <div class="case-import-row">
+        <button type="button" id="caseImportPick" class="case-lib-op" style="padding:8px 14px;">📂 选择 JSON 文件</button>
+        <input type="file" id="caseImportFile" accept=".json,application/json" style="display:none;">
+        <span class="case-import-filename" id="caseImportFileTip"></span>
+      </div>
+      <textarea id="caseImportText" class="case-import-textarea" rows="4" placeholder="也可直接将 JSON 内容粘贴到这里"></textarea>
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+        <button type="button" id="caseImportCancel" class="case-lib-op" style="padding:8px 14px;">取消</button>
+        <button type="button" id="caseImportDo" class="case-submit-btn">导入到案例库</button>
+      </div>
     </div>
   </div>
 </div>
@@ -949,7 +987,7 @@
       </div>
       <div class="case-sect">
         <h4>备注说明</h4>
-        <textarea id="matNote" class="case-note" rows="2" placeholder="填写该方位的形峦信息（如来龙、砂水、朝向形势等，选填）"></textarea>
+        <textarea id="matNote" class="case-note" rows="2" placeholder="填写现场补充说明（选填）"></textarea>
       </div>
       <div class="case-sect">
         <button type="button" id="matSave" class="case-submit-btn">保存素材</button>
@@ -4698,6 +4736,56 @@ function caseLibInit(){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
+
+  /* 导入 JSON：兼容微信中收到的导出文件（选文件 / 粘贴文本），合并追加、同名跳过 */
+  const impMask = document.getElementById('caseImportMask');
+  const impText = document.getElementById('caseImportText');
+  const impFile = document.getElementById('caseImportFile');
+  const impFileTip = document.getElementById('caseImportFileTip');
+  const closeImport = () => {
+    impMask.classList.remove('on');
+    impText.value = ''; impFile.value = ''; impFileTip.textContent = '';
+  };
+  document.getElementById('caseLibImport').onclick = () => {
+    impText.value = ''; impFile.value = ''; impFileTip.textContent = '';
+    impMask.classList.add('on');   // 案例库仍打开，不动 body 滚动锁
+  };
+  document.getElementById('caseImportClose').onclick = closeImport;
+  document.getElementById('caseImportCancel').onclick = closeImport;
+  impMask.addEventListener('click', e => { if (e.target === impMask) closeImport(); });
+  document.getElementById('caseImportPick').onclick = () => impFile.click();
+  impFile.addEventListener('change', () => {
+    const f = impFile.files && impFile.files[0]; if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => { impText.value = String(reader.result || ''); impFileTip.textContent = '已读取：' + f.name; };
+    reader.onerror = () => { impFileTip.textContent = '读取失败，请改用粘贴方式'; };
+    reader.readAsText(f, 'utf-8');
+  });
+  document.getElementById('caseImportDo').onclick = async () => {
+    const txt = impText.value.trim();
+    if (!txt){ alert('请先选择 JSON 文件，或粘贴 JSON 内容。'); return; }
+    let data;
+    try { data = JSON.parse(txt); } catch(e){ alert('JSON 格式不正确，请确认内容完整（含照片的文件较大，复制时请勿遗漏）。'); return; }
+    let arr = Array.isArray(data) ? data : (Array.isArray(data.cases) ? data.cases : (Array.isArray(data.data) ? data.data : [data]));
+    arr = arr.filter(x => x && typeof x === 'object' && (x.name || x.scene || x.materials || x.snapshot));
+    if (!arr.length){ alert('未找到可导入的案例记录。'); return; }
+    const addedIds = [];
+    for (const r of arr){
+      const rec = Object.assign({}, r);
+      delete rec.id;   // 重新分配本地自增主键，避免与现有记录冲突
+      addedIds.push(await CaseDB.add(rec));   // 同名案例同样导入，不做去重
+    }
+    closeImport();
+    await renderList();
+    // 导入后默认定位到新导入的案例并高亮显示
+    let firstEl = null;
+    addedIds.forEach(id => {
+      const it = listEl.querySelector('.case-lib-item[data-id="'+id+'"]');
+      if (it){ it.classList.add('case-lib-imported'); if (!firstEl) firstEl = it; }
+    });
+    if (firstEl){ try { firstEl.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){} }
+    alert(`导入完成：成功导入 ${addedIds.length} 条，已在列表中高亮显示。`);
+  };
 }
 
 function renderResults(){
@@ -7623,7 +7711,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v159 · 2026-12-23';
+const APP_VER = 'v162 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
