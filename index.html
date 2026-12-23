@@ -97,7 +97,7 @@
   .mod-back{display:block; margin:0 auto 16px 0; text-align:left;}
   .toast{position:fixed; left:50%; bottom:52px; transform:translateX(-50%) translateY(20px);
     background:rgba(30,40,58,.92); color:#fff; font-size:13.5px; padding:9px 18px; border-radius:999px;
-    opacity:0; pointer-events:none; transition:.25s; z-index:99;}
+    opacity:0; pointer-events:none; transition:.25s; z-index:10070;}
   .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
   /* ===== 两屏流程（首页输入 → 判读页） ===== */
   .screen.hidden{display:none;}
@@ -416,7 +416,12 @@
   .case-detail-photo{display:block; margin:8px 0 0; max-width:100%; max-height:260px; border-radius:8px; border:1px solid var(--border); cursor:zoom-in;}
   .case-detail-photo:hover{border-color:#0f766e;}
   .case-photo-preview{cursor:zoom-in;}
-  .case-loc-link{color:#0f766e; text-decoration:underline; text-underline-offset:2px; cursor:pointer;}
+  .case-loc-link{color:#0f766e; text-decoration:underline; text-underline-offset:2px; cursor:pointer; word-break:break-all;}
+  .case-loc-wrap{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .case-loc-copy{padding:3px 10px; font-size:11.5px; line-height:1.5; color:#0f766e; background:#ecfdf5; border:1px solid #a7f3d0;
+    border-radius:999px; cursor:pointer; flex:0 0 auto; white-space:nowrap;}
+  .case-loc-copy:hover{background:#d1fae5;}
+  .case-loc-copy.done{color:#fff; background:#0f766e; border-color:#0f766e;}
   .case-map-btn{padding:8px 10px !important; min-height:42px; font-size:13px !important; color:#0f766e !important;
     background:#ecfdf5 !important; border-color:#a7f3d0 !important; white-space:nowrap;}
   #caseMapMask{z-index:10045;}
@@ -971,11 +976,11 @@
     <div class="rk-modal-bd">
       <div class="case-map-coord" id="caseMapCoord"></div>
       <div class="case-map-opts">
-        <button type="button" class="case-map-opt" data-map="tencent">腾讯地图（默认）</button>
-        <button type="button" class="case-map-opt" data-map="amap">高德地图</button>
+        <button type="button" class="case-map-opt" data-map="amap">高德地图（默认）</button>
+        <button type="button" class="case-map-opt" data-map="tencent">腾讯地图</button>
         <button type="button" class="case-map-opt" data-map="baidu">百度地图</button>
       </div>
-      <div class="case-map-tip">选择后将打开对应地图并定位到该经纬度；手机未安装对应 App 时自动打开网页版地图。系统定位为 WGS84，已按各地图坐标系转换。</div>
+      <div class="case-map-tip">默认高德地图。选择后优先打开对应地图 App 并定位到该经纬度；未安装 App 时自动打开网页版地图（默认兜底高德网页版）。系统定位为 WGS84，已按各地图坐标系转换。</div>
     </div>
   </div>
 </div>
@@ -2336,6 +2341,12 @@ function buildStatic(){
 
 /* ---------- 案例素材图片还原到盘面最外层（刻度环 440 之外独立层） ---------- */
 let casePhotoOverlay = null;   // { caseId, caseName, items:[{caseId,idx,scene,deg,degInfo,photoData,note,comment,mtnIdx}] }
+let lastSitForPhotos = null;   // 上次绘制时的坐山/朝向，用于检测切换坐山朝向 → 清除还原图片
+function clearCasePhotos(){
+  casePhotoOverlay = null;
+  if (typeof gCasePhotos !== 'undefined' && gCasePhotos) gCasePhotos.innerHTML = '';
+  if (typeof closeCasePhotoViewer === 'function') closeCasePhotoViewer();
+}
 function renderCasePhotos(){
   if (typeof gCasePhotos === 'undefined' || !gCasePhotos) return;
   gCasePhotos.innerHTML = '';
@@ -2443,6 +2454,25 @@ const caseGcj2Bd = (lat, lng) => {
   return [z*Math.sin(theta) + 0.006, z*Math.cos(theta) + 0.0065];
 };
 let caseMapPending = null;
+// v155：复制文本（优先 Clipboard API，非安全上下文/旧浏览器降级 execCommand）
+function caseCopyText(text){
+  const fallback = () => {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed; top:0; left:0; width:1px; height:1px; opacity:0; font-size:16px;';
+      document.body.appendChild(ta);
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e){ return false; }
+  };
+  if (navigator.clipboard && window.isSecureContext){
+    return navigator.clipboard.writeText(text).then(() => true).catch(() => fallback());
+  }
+  return Promise.resolve(fallback());
+}
 function openCaseMapChooser(locStr){
   const c = parseCaseCoord(locStr);
   if (!c){ alert('定位不是有效的经纬度（格式如 30.123456,120.123456），请先获取或填写定位坐标。'); return; }
@@ -2455,27 +2485,49 @@ function closeCaseMapChooser(){
   caseMapPending = null;
 }
 function caseLaunchMap(provider){
+  if (!provider) provider = 'amap';            // v154：默认高德地图
   const c = caseMapPending; if (!c) return;
   const [gcjLat, gcjLng] = caseWgs2Gcj(c.lat, c.lng);
   const [bdLat, bdLng] = caseGcj2Bd(gcjLat, gcjLng);
   const ttl = encodeURIComponent('案例位置');
-  const isMobile = /Android|iPhone|iPad|iPod|HarmonyOS/i.test(navigator.userAgent);
+  const ua = navigator.userAgent || '';
+  const isAndroid = /Android/i.test(ua);
+  const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  const isMobile = /Android|iPhone|iPad|iPod|HarmonyOS/i.test(ua);
   let scheme = null, web = null;
-  if (provider === 'tencent'){
+  if (provider === 'amap'){
+    // v154：高德优先用自家 App scheme（androidamap / iosamap）直接调起 APP；仅未安装时才兜底网页版
+    const ap = `sourceApplication=luopan_case&poiname=${ttl}&lat=${gcjLat.toFixed(6)}&lon=${gcjLng.toFixed(6)}&dev=0`;
+    if (isAndroid) scheme = `androidamap://viewMap?${ap}`;
+    else if (isIOS) scheme = `iosamap://viewMap?${ap}`;
+    web = `https://uri.amap.com/marker?position=${gcjLng.toFixed(6)},${gcjLat.toFixed(6)}&name=${ttl}&src=luopan_case&coordinate=gaode&callnative=1`;
+  } else if (provider === 'tencent'){
     const mk = `coord:${gcjLat.toFixed(6)},${gcjLng.toFixed(6)};title:${ttl}`;
     web = `https://apis.map.qq.com/uri/v1/marker?marker=${mk}&referer=luopan_case`;
-  } else if (provider === 'amap'){
-    web = `https://uri.amap.com/marker?position=${gcjLng.toFixed(6)},${gcjLat.toFixed(6)}&name=${ttl}&src=luopan_case&coordinate=gaode&callnative=1`;
   } else if (provider === 'baidu'){
-    scheme = `baidumap://map/marker?location=${bdLat.toFixed(6)},${bdLng.toFixed(6)}&title=${ttl}&coord_type=bd09ll&src=luopan_case`;
+    if (isAndroid || isIOS) scheme = `baidumap://map/marker?location=${bdLat.toFixed(6)},${bdLng.toFixed(6)}&title=${ttl}&coord_type=bd09ll&src=luopan_case`;
     web = `https://api.map.baidu.com/marker?location=${bdLat.toFixed(6)},${bdLng.toFixed(6)}&title=${ttl}&content=&output=html&coord_type=bd09ll&src=luopan_case`;
   }
   closeCaseMapChooser();
   if (!web) return;
   if (scheme && isMobile){
-    const t = setTimeout(() => { if (!document.hidden) window.open(web, '_blank'); }, 2500);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(t); }, { once:true });
-    window.location.href = scheme;
+    // 用隐藏 <a> 直接触发 scheme（在点击手势内同步执行，iOS Safari 才允许唤起 App）；
+    // 若数秒后页面仍在前台（未切到地图 App），判定未安装 → 同窗口打开网页版兜底
+    let done = false;
+    const cancelFallback = () => { done = true; clearTimeout(t); };
+    const t = setTimeout(() => {
+      if (done) return; done = true;
+      window.location.href = web;
+    }, isIOS ? 3500 : 2200);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) cancelFallback(); }, { once:true });
+    window.addEventListener('pagehide', cancelFallback, { once:true });
+    try {
+      const a = document.createElement('a');
+      a.href = scheme; a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { if (a.parentNode) a.parentNode.removeChild(a); }, 300);
+    } catch (e){ window.location.href = scheme; }
   } else {
     window.open(web, '_blank');
   }
@@ -2910,6 +2962,8 @@ function applyModuleDefaults(){
 // v126：进入「排盘 / 排盘测试」时，把所有天星参数清空，重置为初始化盘面（坐子山午向）。
 // 否则返回首页再进入，立向/格龙/消砂/纳水里上次输入的数据会残留。规则项由 applyModuleDefaults 处理。
 function resetTianxingState(){
+  clearCasePhotos();                               // v153：重新进入排盘/排盘测试，清除已还原到盘面的案例图片
+  lastSitForPhotos = null;
   for (const k in optExpand) delete optExpand[k];   // v130：重进排盘时折叠状态回到默认（全部折叠），不残留上次展开的分组（如格龙/立向/消砂/纳水）
   state.sit = 0;                 // 坐山：子山
   state.faceDeg = 180;           // 朝向：午向（子山午向，180°）
@@ -4467,12 +4521,12 @@ function caseLibInit(){
     host.style.display = '';
   };
 
-  // 点某条素材明细 → 展开具体内容：案例命名（定位可点开地图）/ 坐山朝向 / 实景拍照（点击放大）/ 备注说明 / 评语
+  // 点某条素材明细 → 展开具体内容：案例命名（定位可点开地图 / 可复制坐标）/ 实景拍照（点击放大）/ 备注说明 / 评语
   const showMatBody = async (caseId, idx, bodyEl) => {
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === caseId); if (!r) return;
     const m = buildCaseItems(r)[idx]; if (!m) return;
     const locHtml = m.location
-      ? `<a href="javascript:void(0)" class="case-loc-link" data-openmap="${esc(m.location)}">${esc(m.location)} 🗺</a>`
+      ? `<span class="case-loc-wrap"><a href="javascript:void(0)" class="case-loc-link" data-openmap="${esc(m.location)}">${esc(m.location)} 🗺</a><button type="button" class="case-loc-copy" data-copyloc="${esc(m.location)}">复制</button></span>`
       : '—';
     bodyEl.innerHTML = `
       <div class="case-sect"><h4>案例命名</h4>
@@ -4480,9 +4534,6 @@ function caseLibInit(){
           <div class="k">定位</div><div class="v">${locHtml}</div>
           <div class="k">名称</div><div class="v">${esc(m.name)||'—'}</div>
         </div>
-      </div>
-      <div class="case-sect"><h4>坐山朝向</h4>
-        <div class="case-mat-dir">${esc(m.scene)||'—'}</div>
       </div>
       <div class="case-sect"><h4>实景拍照</h4>
         ${m.photoData ? `<img class="case-detail-photo" src="${m.photoData}" alt="实景照片（点击放大）" title="点击放大查看">` : '<div class="case-note-view">未拍摄</div>'}
@@ -4509,6 +4560,7 @@ function caseLibInit(){
 
   // 还原本案例各素材明细图片到盘面所属二十四山最外层（刻度环外独立层），关闭案例库露出盘面
   const restoreCasePhotos = async id => {
+    clearCasePhotos();   // v153：还原前先清除上一次还原到盘面的图片（选择其他案例时不留旧图）
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
     const items = buildCaseItems(r).map((m, idx) => {
       const deg = m.degInfo ? m.degInfo.deg : m.deg;
@@ -4525,6 +4577,20 @@ function caseLibInit(){
   listEl.addEventListener('click', async e => {
     const photoImg = e.target.closest('.case-detail-photo');
     if (photoImg){ e.stopPropagation(); openCaseImgZoom(photoImg.src); return; }
+    const locCopy = e.target.closest('[data-copyloc]');
+    if (locCopy){ e.stopPropagation(); e.preventDefault();
+      const txt = locCopy.dataset.copyloc;
+      const ok = await caseCopyText(txt);
+      if (ok){
+        locCopy.textContent = '已复制'; locCopy.classList.add('done');
+        clearTimeout(locCopy._tm);
+        locCopy._tm = setTimeout(() => { locCopy.textContent = '复制'; locCopy.classList.remove('done'); }, 1600);
+        toast('已复制经纬度：' + txt);
+      } else {
+        toast('复制失败，请长按坐标手动复制');
+      }
+      return;
+    }
     const locLink = e.target.closest('[data-openmap]');
     if (locLink){ e.stopPropagation(); openCaseMapChooser(locLink.dataset.openmap); return; }
     const del = e.target.closest('[data-del]');
@@ -4634,6 +4700,12 @@ function renderResults(){
 }
 
 function render(){
+  // v153：切换坐山朝向（点山位/下拉/实测度数/快捷宫位）后，清除已还原到盘面的案例图片
+  if (casePhotoOverlay && lastSitForPhotos &&
+      (state.sit !== lastSitForPhotos.sit || state.faceDeg !== lastSitForPhotos.face)){
+    clearCasePhotos();
+  }
+  lastSitForPhotos = { sit: state.sit, face: state.faceDeg };
   const sitEl = document.getElementById('selSit');
   if (sitEl) sitEl.value = state.sit;
   const faceEl = document.getElementById('selFace');
@@ -7521,7 +7593,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v152 · 2026-12-23';
+const APP_VER = 'v155 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
@@ -7568,6 +7640,8 @@ function renderModuleGrid(){
 }
 function enterInput(){
   // v125：坐向设定页（home）已移除，非日课模块默认进判读页
+  clearCasePhotos();       // v153：进入模块时清除已还原到盘面的案例图片（防止跨模块残留）
+  lastSitForPhotos = null;
   showScreen(state.module === 'rike' ? 'rike' : 'compass');
 }
 function toast(msg){
@@ -7584,6 +7658,8 @@ function showScreen(name){
 }
 
 document.getElementById('btnBack').addEventListener('click', () => {
+  clearCasePhotos();       // v153：「返回首页」清除已还原到盘面的案例图片
+  lastSitForPhotos = null;
   showScreen('modules');   // v122：「返回首页」直接回九宫格（原回坐向输入页）
   window.scrollTo(0, 0);
 });
