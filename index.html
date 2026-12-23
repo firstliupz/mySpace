@@ -2299,7 +2299,7 @@ const state = { sit: 0, faceDeg: 180, rules: {}, testMs: Date.now(), nineMode: '
   // xiaoShaDeg：消砂实测方位度数（0-360°，0=正北顺时针）；xiaoShaDev：偏转参数（默认 -7.5，对应人盘中针，与走口 +7.5 天盘缝针相反）；xiaoSha：由实测度数 + 偏转重算得到的二十四山索引（仅显示、不参与排盘）
   // chuanDeg：来龙入首方位（0-360°，0=正北顺时针），用于「穿山七十二龙」起例（72龙粒度）；未输入则为 undefined（提示输入）
   // shuikou：水口位置（24山索引），用于「水口起长生 / 水口起长生（古）」起长生；**默认＝未指定（undefined）**，需用户在纳水选中对应法时于内联「走口（水口）」下拉指定；不再随坐向变动自动取朝向
-  // sit：坐山索引(24山)；faceDeg：精确朝向度数(0-360，0=正北顺时针，1°精度，驱动盘面整盘旋转)；testMs：流年类规则（戊己都天等）的测试基准，默认当前时刻；nineMode：中央九宫视图 'zhai'（元运宅命盘，运/山/向三盘）｜'ti'（起星替盘，起星侧替星入中重飞，无替可起时灰禁自动回退 zhai）｜'year'（流年年星盘）
+  // sit：坐山索引(24山)；faceDeg：精确朝向度数(0-360，0=正北顺时针，1°精度，驱动盘面整盘旋转)；testMs：流年类规则（戊己都天等）的测试基准，默认当前时刻；nineMode：中央九宫盘式 'zhai'（元运宅命盘，左列运/山/向）｜'ti'（起星替盘，起星侧替星入中重飞，无替可起时灰禁自动回退 zhai）；v172 起年星/月星并入每宫右列（恒显示，取代原「年星盘」独立视图）
 Rules.list.forEach(r => state.rules[r.id] = true);   // 默认全选，可按需关闭
 state.rules['changsheng_face'] = false;              // 水口四大局默认不勾选（天星模块与辅星水法等水法同环，默认用辅星）
 
@@ -2742,7 +2742,9 @@ function ringArc(aFrom, aTo, r, color, dashed, arrowId){
 }
 
 /* 中心区：九宫飞星盘（随坐山旋转：坐山宫恒在下中、向首宫恒在上中，文字保持正立可读；圆环另按精确朝向度数旋转），
-   三视图：宅命盘（下卦）｜替星盘（起星替卦）｜年星盘（流年九星）。替星盘无替可起时灰禁、不可点。 */
+   合并视图（v172）：盘式二选一「宅命盘（下卦）｜替星盘（起星替卦）」，每宫左列为山/运/向、右列为年星/月星并示
+   （年星＝年五黄入中顺飞；月星＝三元月九星，依年支起正月入中星、逐月逆转），五黄加红底徽标。
+   替星盘无替可起时灰禁、不可点。 */
 /* 九宫随坐山旋转（2026-12-14）：返回屏幕格[row][col]应显示的宫名。
    原则：坐山宫恒在下中（背坐）、向首宫恒在上中（面朝），其余宫按罗盘方位顺次环布。
    宫位方位角（罗盘°，0=北顺时针）：坎0 艮45 震90 巽135 离180 坤225 兑270 乾315。
@@ -2760,33 +2762,32 @@ function ninePalacePalAt(sitIdx, row, col){
 
 function drawNinePalace(){
   const G = ganzhiYearOf(state.testMs);
-  const cell = 80, gap = 6, total = cell*3 + gap*2, x0 = CX - total/2, y0 = CY - total/2;
+  const CW = 100, CH = 76, GAP = 4;                             // 宫格宽×高（横长：左列山/运/向 + 右列年星/月星）
+  const totalW = CW*3 + GAP*2, totalH = CH*3 + GAP*2;           // 308×236，四角 r≈194，仍收在神煞内环 202 之内
+  const x0 = CX - totalW/2, y0 = CY - totalH/2;
   const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
   const tiPan = buildTiPan();                                  // 起星替盘（无替可起 → null）
+  if (state.nineMode !== 'ti') state.nineMode = 'zhai';
   if (state.nineMode === 'ti' && !tiPan) state.nineMode = 'zhai';   // 坐向改回无替时自动回退宅命盘
-  const view = state.nineMode;                                 // 'zhai' 宅命盘(下卦)｜'ti' 替星盘｜'year' 年星盘
-  const zhai = (view !== 'year');                              // 运/山/向三行盘（宅命盘或替星盘）
-  const P = view === 'zhai' ? buildZhaiPan(G.year, sitM, faceM)
-          : view === 'ti'  ? tiPan : null;
-  const five = zhai ? null : yearWuhuang(G.year);
-  const starOf = zhai ? null : buildNineStar(five);
+  const view = state.nineMode;                                 // 'zhai' 宅命盘(下卦)｜'ti' 替星盘
+  const P = (view === 'ti') ? tiPan : buildZhaiPan(G.year, sitM, faceM);
+  // 流年 / 流月九星（并入九宫右列；与主盘同源，随「时间输入」与推理盘快照同步重算）
+  const yFive = yearWuhuang(G.year), yStar = buildNineStar(yFive);
+  const mBranch = solarMonthBranch(state.testMs);
+  const mFive = monthWuhuangFromBranch(mBranch, G.branch), mStar = buildNineStar(mFive);
 
   // 标题
-  if (zhai){
-    const [ys, ye] = yuanRange(P.yun, G.year);
-    txt(gMarkers, CX, y0-24,
-      `${YUAN_NAME[P.yun]}（${ys}–${ye}）· ${sitM}山${faceM}向 · ${view === 'ti' ? '起星替盘' : '玄空宅命盘'}`,
-      {'font-size':12.5, 'font-weight':700, fill:'#374151', 'text-anchor':'middle'});
-  } else {
-    txt(gMarkers, CX, y0-24, `年九宫飞星 · ${G.gz}年（${G.year}）· 五黄在${five}宫`,
-      {'font-size':12.5, 'font-weight':700, fill:'#374151', 'text-anchor':'middle'});
-  }
+  const [ys, ye] = yuanRange(P.yun, G.year);
+  txt(gMarkers, CX, y0-25,
+    `${YUAN_NAME[P.yun]}（${ys}–${ye}）· ${sitM}山${faceM}向 · ${view === 'ti' ? '起星替盘' : '玄空宅命盘'}`,
+    {'font-size':12.5, 'font-weight':700, fill:'#374151', 'text-anchor':'middle'});
 
-  // 视图切换（宅命盘 / 替星盘 / 年星盘）；激活同款蓝色加粗；无替可起时替星盘灰禁、光标默认
-  [['zhai','宅命盘'],['ti','替星盘'],['year','年星盘']].forEach(([id, name], i) => {
+  // 盘式切换（宅命盘 / 替星盘）；激活同款蓝色加粗；无替可起时替星盘灰禁、光标默认
+  [['zhai','宅命盘'],['ti','替星盘']].forEach(([id, name], i) => {
     const active = (view === id);
     const usable = (id !== 'ti' || !!tiPan);
-    const t = txt(gMarkers, CX - 74 + i*74, y0-7, name,
+    const tx = CX - 36 + i*72;
+    const t = txt(gMarkers, tx, y0-9, name,
       {'font-size':12, 'font-weight': active ? 700 : 400,
        fill: active ? '#2563eb' : (usable ? '#9aa0ad' : '#8c96a8'), 'text-anchor':'middle'});
     if (usable){
@@ -2795,62 +2796,62 @@ function drawNinePalace(){
     }
     // 起星替卦：替星盘 tab 标题右上角标记小红点提示（无论是否激活均显示）
     if (id === 'ti' && tiPan){
-      el('circle', {cx: CX - 74 + i*74 + 19, cy: y0 - 15, r: 3.6,
+      el('circle', {cx: tx + 19, cy: y0 - 17, r: 3.6,
         fill:'#ef4444', stroke:'#ffffff', 'stroke-width':1.3}, gMarkers);
     }
   });
 
-  // 九宫（随坐山旋转的宫位布局）
+  // 九宫（随坐山旋转的宫位布局）：左列山/运/向，右列年星/月星
   for (let ri = 0; ri < 3; ri++) for (let ci = 0; ci < 3; ci++){
     const pal = ninePalacePalAt(state.sit, ri, ci);
-    const x = x0 + ci*(cell+gap), y = y0 + ri*(cell+gap);
-    const isSit  = zhai && pal === P.sitPalace;
-    const isFace = zhai && pal === P.facePalace;
+    const x = x0 + ci*(CW+GAP), y = y0 + ri*(CH+GAP);
+    const isSit  = pal === P.sitPalace;
+    const isFace = pal === P.facePalace;
 
-    if (zhai){
-      let fill = (pal === '中') ? '#f8fafc' : '#ffffff', stroke = '#e5e7eb', sw = 1.2;
-      if (isSit)  { fill = '#eff6ff'; stroke = '#378add'; sw = 2.4; }
-      if (isFace) { fill = '#f0fdf4'; stroke = '#22c55e'; sw = 2.4; }
-      el('rect', {x, y, width:cell, height:cell, rx:8, fill, stroke, 'stroke-width':sw}, gMarkers);
-      txt(gMarkers, x+9, y+17, pal === '中' ? '中宫' : pal,
-        {'font-size':12.5, 'font-weight':600, fill:'#6b7280'});
-      if (isSit)  txt(gMarkers, x+cell-9, y+17, `坐·${sitM}`,
-        {'font-size':11.5, 'font-weight':700, fill:'#2563eb', 'text-anchor':'end'});
-      if (isFace) txt(gMarkers, x+cell-9, y+17, `向·${faceM}`,
-        {'font-size':11.5, 'font-weight':700, fill:'#16a34a', 'text-anchor':'end'});
-      [['山', P.shanPan[pal],  '#2563eb', false],
-       ['运', P.yunPan[pal],   '#6b7280', true],
-       ['向', P.xiangPan[pal], '#16a34a', false]].forEach(([lab, s, col, cn], k) => {
-        const ry = y + 42 + k*17;
-        txt(gMarkers, x+cell/2-5, ry, lab, {'font-size':11, fill:col, 'text-anchor':'end'});
-        txt(gMarkers, x+cell/2+5, ry, cn ? NP_CN_NUM[s] : String(s),
-          {'font-size':16.5, 'font-weight':700, fill:col, 'text-anchor':'start'});
-      });
-    } else {
-      const s = starOf[pal], isFive = (pal === five), nat = STAR_NATURE[s];
-      el('rect', {x, y, width:cell, height:cell, rx:8,
-        fill: isFive ? '#fecaca' : STAR_BG[nat],
-        stroke: isFive ? '#dc2626' : '#e5e7eb', 'stroke-width': isFive ? 3 : 1.2}, gMarkers);
-      txt(gMarkers, x+cell/2, y+20, pal,
-        {'font-size':12, 'font-weight':600, fill:'#6b7280', 'text-anchor':'middle'});
-      txt(gMarkers, x+cell/2, y+52, s,
-        {'font-size':28, 'font-weight':800, fill:STAR_FG[nat], 'text-anchor':'middle'});
-      txt(gMarkers, x+cell/2, y+71, STAR_NAME[s],
-        {'font-size':11, fill:STAR_FG[nat], 'text-anchor':'middle'});
-    }
+    let fill = (pal === '中') ? '#f8fafc' : '#ffffff', stroke = '#e5e7eb', sw = 1.2;
+    if (isSit)  { fill = '#eff6ff'; stroke = '#378add'; sw = 2.4; }
+    if (isFace) { fill = '#f0fdf4'; stroke = '#22c55e'; sw = 2.4; }
+    el('rect', {x, y, width:CW, height:CH, rx:8, fill, stroke, 'stroke-width':sw}, gMarkers);
+    txt(gMarkers, x+8, y+15, pal === '中' ? '中宫' : pal,
+      {'font-size':12, 'font-weight':600, fill:'#6b7280'});
+    if (isSit)  txt(gMarkers, x+CW-8, y+15, `坐·${sitM}`,
+      {'font-size':11, 'font-weight':700, fill:'#2563eb', 'text-anchor':'end'});
+    if (isFace) txt(gMarkers, x+CW-8, y+15, `向·${faceM}`,
+      {'font-size':11, 'font-weight':700, fill:'#16a34a', 'text-anchor':'end'});
+
+    // 左列：山 / 运 / 向（玄空宅命盘三盘）
+    [['山', P.shanPan[pal],  '#2563eb', false],
+     ['运', P.yunPan[pal],   '#6b7280', true],
+     ['向', P.xiangPan[pal], '#16a34a', false]].forEach(([lab, s, col, cn], k) => {
+      const ry = y + 38 + k*16;
+      txt(gMarkers, x+21, ry, lab, {'font-size':10.5, fill:col, 'text-anchor':'end'});
+      txt(gMarkers, x+24, ry, cn ? NP_CN_NUM[s] : String(s),
+        {'font-size':15, 'font-weight':700, fill:col, 'text-anchor':'start'});
+    });
+
+    // 右列：年星 / 月星（九星按吉凶着色；五黄加红底徽标）
+    [['年', yStar[pal], yFive], ['月', mStar[pal], mFive]].forEach(([lab, s, fivePal], k) => {
+      const ry = y + 44 + k*22;
+      const isFive = (pal === fivePal), nat = STAR_NATURE[s];
+      if (isFive) el('rect', {x:x+55, y:ry-13.5, width:31, height:18, rx:5,
+        fill:'#fee2e2', stroke:'#fca5a5', 'stroke-width':1}, gMarkers);
+      txt(gMarkers, x+59, ry, lab,
+        {'font-size':10.5, fill: isFive ? '#b91c1c' : '#6b7280'});
+      txt(gMarkers, x+74, ry, String(s),
+        {'font-size':14.5, 'font-weight':700, fill: isFive ? '#dc2626' : STAR_FG[nat]});
+    });
   }
 
-  // 盘底说明行：入中星与顺逆（替盘侧注明「原星→替星」；下卦徽标/明细已移除，由替星盘视图取代）
-  if (zhai){
-    const fwdTxt = f => (f ? '顺' : '逆') + '飞';
-    const shanTxt = (view === 'ti' && P.sitChg)
-      ? `山星${P.origShanStar}替作${P.shanStar}` : `山星${P.shanStar}`;
-    const xiangTxt = (view === 'ti' && P.faceChg)
-      ? `向星${P.origXiangStar}替作${P.xiangStar}` : `向星${P.xiangStar}`;
-    const cap = `运星${P.yun}入中顺飞　${shanTxt}入中（依${P.shanProxy}${P.shanYang}·${fwdTxt(P.shanFwd)}）　` +
-                `${xiangTxt}入中（依${P.xiangProxy}${P.xiangYang}·${fwdTxt(P.xiangFwd)}）`;
-    txt(gMarkers, CX, y0+total+17, cap, {'font-size':11, fill:'#6b7280', 'text-anchor':'middle'});
-  }
+  // 盘底说明行（折两行，收在内环 202 之内，不压神煞环带）：入中星与顺逆（替盘侧注明「原星→替星」）
+  const fwdTxt = f => (f ? '顺' : '逆') + '飞';
+  const shanTxt = (view === 'ti' && P.sitChg)
+    ? `山星${P.origShanStar}替作${P.shanStar}` : `山星${P.shanStar}`;
+  const xiangTxt = (view === 'ti' && P.faceChg)
+    ? `向星${P.origXiangStar}替作${P.xiangStar}` : `向星${P.xiangStar}`;
+  const cap1 = `运星${P.yun}入中顺飞　${shanTxt}入中（依${P.shanProxy}${P.shanYang}·${fwdTxt(P.shanFwd)}）`;
+  const cap2 = `${xiangTxt}入中（依${P.xiangProxy}${P.xiangYang}·${fwdTxt(P.xiangFwd)}）`;
+  txt(gMarkers, CX, y0+totalH+15, cap1, {'font-size':10.5, fill:'#6b7280', 'text-anchor':'middle'});
+  txt(gMarkers, CX, y0+totalH+28, cap2, {'font-size':10.5, fill:'#6b7280', 'text-anchor':'middle'});
 }
 
 function renderMarkers(){
@@ -3045,9 +3046,9 @@ function renderMarkers(){
     }
   }
   RING_SHIFT = 0;                     // 绘毕归零，避免影响后续绘制与静态盘面
-  drawNinePalace();   // 中心：年九宫飞星盘（取代原宅体示意）
-  centerBadges.forEach((b, i) => {    // 五黄入中宫：中宫格右上角白描边小标，不遮山/运/向
-    txt(gMarkers, CX + 32, CY - 27 + i * 12, b.label,
+  drawNinePalace();   // 中心：九宫宅命盘（并流年/流月九星）取代原宅体示意
+  centerBadges.forEach((b, i) => {    // 五黄入中宫：中宫格顶行右端白描边小标（右列年/月星徽标在下方，不相叠）
+    txt(gMarkers, CX + 42, CY - 23 + i * 11, b.label,
       {'font-size':9.5, 'font-weight':700, fill:b.color, 'text-anchor':'end',
        stroke:'#ffffff', 'stroke-width':3, 'paint-order':'stroke'});
   });
@@ -3107,7 +3108,7 @@ function resetTianxingState(){
   state.shuikouDeg = undefined; state.shuikouDev = 7.5; state.shuikouDevOn = true; state.diskRotate = false;   // 纳水·走口偏转与旋转开关
   state.xiaoShaDeg = undefined; state.xiaoShaDev = -7.5; state.xiaoShaDevOn = true; state.xiaoSha = undefined; // 消砂
   state.naShuiMeasureDeg = undefined; state.naShuiMeasureDev = 7.5; state.naShuiMeasureDevOn = true; state.naShuiMeasure = undefined; // 纳水测量（仅显示）
-  state.nineMode = 'zhai';       // 中央九宫视图：元运宅命盘
+  state.nineMode = 'zhai';       // 中央九宫盘式：元运宅命盘（年星/月星恒并示于右列，无独立视图）
   state.testMs = Date.now();     // 流年/元运测试基准：重置为当前时刻
 }
 // 选项区「立向」（原「朝向测定」）：手工下拉选二十四山，或「实时获取」用指南针实测；一经确定即改定盘面坐山朝向（朝向恒置盘顶、坐山恒置盘底）
@@ -4174,7 +4175,7 @@ function caseCollectSnapshot(){
   const rows = [
     ['坐山', `${sitM}山（${PALACE_OF[sitM]}宫 · ${degRange(sit)}）`],
     ['朝向', `${faceM}山（${PALACE_OF[faceM]}宫 · ${degRange(face)}） · ${Math.round(state.faceDeg)}°`],
-    ['九宫视图', ({zhai:'宅命盘', ti:'替星盘', year:'年星盘'})[state.nineMode] || state.nineMode],
+    ['九宫盘式', ({zhai:'宅命盘（并流年/流月九星）', ti:'替星盘（并流年/流月九星）'})[state.nineMode] || '宅命盘'],
     ['元运', `${YUAN_NAME[yun]}（${ys}–${ye}）`],
     ['格龙', glTxt],
     ['纳水', nsTxt],
@@ -7997,7 +7998,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v171 · 2026-12-23';
+const APP_VER = 'v172 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
