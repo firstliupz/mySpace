@@ -361,6 +361,10 @@
   .case-snap{display:grid; grid-template-columns:76px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
   .case-snap .k{color:#8a93a0;}
   .case-snap .v{color:#1f2733; font-weight:600;}
+  /* 坐山朝向等信息单行显示，不拆成标题＋标签＋值多行 */
+  .case-snap-line{font-size:12.5px; color:#374151; font-weight:600; line-height:1.45; white-space:nowrap;}
+  .case-kv{font-size:12.5px; color:#374151; font-weight:600; line-height:1.5; white-space:nowrap;}
+  .case-detail-grid .case-kv{grid-column:1 / -1;}
   /* 案例录入弹窗内按钮：与输入框等高（42px），避免默认按钮窄矮 */
   #caseMask .at-btn, #caseMatMask .at-btn{padding:8px 14px; min-height:42px; font-size:13.5px;
     border:1px solid #c9d2dd; background:#eef2f6; color:#3c4552; border-radius:8px;
@@ -369,6 +373,18 @@
   .case-deg-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
   .case-deg-row .deg-input{width:96px; flex:0 0 96px;}
   .case-dist-unit{font-size:13px; font-weight:600; color:#5b6472; flex:0 0 auto;}
+  .case-dist-label{font-size:13px; font-weight:700; color:#5b6472; flex:0 0 auto; white-space:nowrap;}
+  .case-dist-line{display:flex; align-items:center; gap:8px; flex-wrap:nowrap; min-width:0;}
+  .case-dist-line .deg-input{width:96px; flex:0 0 96px;}
+  .case-dist-view{font-size:12.5px; color:#374151; line-height:1.45; font-weight:600; white-space:nowrap;}
+  .case-deg-label{font-size:13px; font-weight:700; color:#5b6472; flex:0 0 auto; white-space:nowrap;}
+  .case-nowrap{white-space:nowrap;}
+  #caseMask .case-deg-row, #caseMatMask .case-deg-row{gap:6px; flex-wrap:nowrap;}
+  #caseMask .case-deg-row .deg-input, #caseMatMask .case-deg-row .deg-input{width:76px; flex:0 0 76px;}
+  #caseMask .case-deg-row .at-btn, #caseMatMask .case-deg-row .at-btn{padding:6px 10px !important;}
+  #caseMask .case-mtn, #caseMatMask .case-mtn{min-width:46px; padding:5px 6px; font-size:12px;}
+  .case-req-err{border-color:#dc2626 !important; background:#fef2f2 !important;
+    box-shadow:0 0 0 2px rgba(220,38,38,.12);}
   .case-mtn{display:inline-block; min-width:56px; padding:5px 8px; border:1px solid var(--border);
     border-radius:7px; background:#fff; font-weight:700; color:#b45309; text-align:center;}
   .case-photo-btn{padding:8px 16px; font-size:13px; border:1px solid #c9d2dd; background:#eef2f6;
@@ -433,6 +449,11 @@
     .case-loc-link{font-size:11px;}
     .case-loc-ico{font-size:10px;}
     .case-loc-copy{padding:2px 6px; font-size:10.5px;}
+    #caseMask .case-deg-row, #caseMatMask .case-deg-row{gap:4px;}
+    #caseMask .case-deg-label, #caseMatMask .case-deg-label{font-size:12px;}
+    #caseMask .case-deg-row .deg-input, #caseMatMask .case-deg-row .deg-input{width:64px; flex:0 0 64px;}
+    #caseMask .case-deg-row .at-btn, #caseMatMask .case-deg-row .at-btn{padding:6px 7px !important; font-size:12px !important;}
+    #caseMask .case-mtn, #caseMatMask .case-mtn{min-width:38px; padding:4px 4px; font-size:11px;}
   }
   .case-loc-copy:hover{background:#d1fae5;}
   .case-loc-copy.done{color:#fff; background:#0f766e; border-color:#0f766e;}
@@ -473,10 +494,14 @@
   .case-mat-row{display:flex; align-items:center; gap:8px; padding:8px 10px; cursor:pointer;}
   .case-mat-no{min-width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%;
     background:#7c3aed; color:#fff; font-size:11px; font-weight:700; flex:0 0 20px;}
-  .case-mat-dir{flex:1; min-width:0; font-size:12.5px; color:#374151; font-weight:600; word-break:break-all;}
-  .case-mat-body{display:none; padding:0 10px 10px; border-top:1px solid #f0f2f5;}
-  .case-mat-body .case-sect{margin-top:10px;}
-  .case-mat-body .case-sect h4{font-size:12px; font-weight:700; color:#5b6472; margin:0 0 5px;}
+  .case-mat-dir{flex:1; min-width:0; font-size:12.5px; color:#374151; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .case-mat-body{display:none; padding:0 10px 8px; border-top:1px solid #f0f2f5;}
+  .case-mat-body .case-sect{margin:0; padding:5px 0; border-bottom:1px dashed #eef1f5;}
+  .case-mat-body .case-sect:last-child{border-bottom:none; padding-bottom:0;}
+  .case-mat-body .case-sect h4{font-size:12px; font-weight:700; color:#5b6472; margin:0 0 2px;}
+  .case-mat-body .case-detail-grid{row-gap:2px; line-height:1.4;}
+  .case-mat-body .case-note-view{font-size:12.5px; color:#374151; line-height:1.45; white-space:pre-wrap; word-break:break-all;}
+  .case-mat-body .case-detail-photo{margin-top:3px; max-height:150px;}
   .case-note-view{font-size:12.5px; color:#374151; line-height:1.6; white-space:pre-wrap; word-break:break-all;}
   .case-mat-add{display:block; width:100%; margin-top:8px; padding:7px; font-size:12px; font-weight:700;
     color:#0f766e; background:#ecfdf5; border:1px dashed #a7f3d0; border-radius:8px; cursor:pointer;}
@@ -868,19 +893,17 @@
         </div>
         <div class="case-name-hint" id="caseNameHint">编号规则：年月日+3 位流水（如 20261222001）</div>
       </div>
-      <div class="case-sect">
-        <h4>坐山朝向</h4>
-        <div class="case-snap" id="caseSnap"></div>
+      <div class="case-sect case-snap-sect">
+        <div class="case-snap-line" id="caseSnap"></div>
       </div>
-      <div class="case-sect">
-        <h4>方位度数</h4>
+      <div class="case-sect case-deg-sect">
         <div class="case-deg-row">
-          <label class="at-label">度数</label>
+          <label class="at-label case-deg-label" for="caseDeg">方位度数：</label>
           <input type="number" id="caseDeg" class="deg-input" min="0" max="359.9" step="0.1" placeholder="输入度数">
           <button type="button" id="caseGetDeg" class="at-btn">实时获取</button>
           <span class="case-mtn" id="caseMtn">未测</span>
         </div>
-        <div class="chuan-cur" id="caseDegInfo">—</div>
+        <div class="chuan-cur" id="caseDegInfo" style="display:none;">—</div>
       </div>
       <div class="case-sect">
         <h4>实景拍照</h4>
@@ -889,9 +912,9 @@
         <input type="file" id="casePhotoInput" accept="image/*" capture="environment" style="display:none;">
         <img id="casePhotoPreview" class="case-photo-preview" style="display:none;" alt="实景照片预览">
       </div>
-      <div class="case-sect">
-        <h4>距离</h4>
-        <div class="case-deg-row">
+      <div class="case-sect case-dist-sect">
+        <div class="case-dist-line">
+          <label class="at-label case-dist-label" for="caseDist">距离：</label>
           <input type="number" id="caseDist" class="deg-input" min="0" step="0.1" inputmode="decimal" placeholder="输入距离">
           <span class="case-dist-unit">米</span>
         </div>
@@ -950,15 +973,14 @@
         <h4>目标案例</h4>
         <div class="case-snap" id="caseMatTarget"></div>
       </div>
-      <div class="case-sect">
-        <h4>方位度数</h4>
+      <div class="case-sect case-deg-sect">
         <div class="case-deg-row">
-          <label class="at-label">度数</label>
+          <label class="at-label case-deg-label" for="matDeg">方位度数：</label>
           <input type="number" id="matDeg" class="deg-input" min="0" max="359.9" step="0.1" placeholder="输入度数">
           <button type="button" id="matGetDeg" class="at-btn">实时获取</button>
           <span class="case-mtn" id="matMtn">未测</span>
         </div>
-        <div class="chuan-cur" id="matDegInfo">—</div>
+        <div class="chuan-cur" id="matDegInfo" style="display:none;">—</div>
       </div>
       <div class="case-sect">
         <h4>形峦实景照片</h4>
@@ -967,9 +989,9 @@
         <input type="file" id="matPhotoInput" accept="image/*" capture="environment" style="display:none;">
         <img id="matPhotoPreview" class="case-photo-preview" style="display:none;" alt="形峦照片预览">
       </div>
-      <div class="case-sect">
-        <h4>距离</h4>
-        <div class="case-deg-row">
+      <div class="case-sect case-dist-sect">
+        <div class="case-dist-line">
+          <label class="at-label case-dist-label" for="matDist">距离：</label>
           <input type="number" id="matDist" class="deg-input" min="0" step="0.1" inputmode="decimal" placeholder="输入距离">
           <span class="case-dist-unit">米</span>
         </div>
@@ -2429,8 +2451,8 @@ function showCasePhotoViewer(overlay, idx){
   const mtn = (it.mtnIdx != null && MOUNTAINS[it.mtnIdx]) ? `${MOUNTAINS[it.mtnIdx]}山 · ` : '';
   document.getElementById('casePhotoViewMeta').innerHTML =
     `<div class="k">案例</div><div class="v">${esc(overlay.caseName)}</div>` +
-    `<div class="k">坐山朝向</div><div class="v">${esc(it.scene||'')}</div>` +
-    `<div class="k">所属山位</div><div class="v">${mtn}${esc(deg)}</div>` +
+    `<div class="case-kv">坐山朝向：${esc(it.scene||'')}</div>` +
+    `<div class="k">所属山位</div><div class="v case-nowrap">${mtn}${esc(deg)}</div>` +
     `<div class="k">备注</div><div class="v">${esc(it.note)||'—'}</div>` +
     (it.comment ? `<div class="k">评语</div><div class="v">${esc(it.comment)}</div>` : '');
   if (!photoViewLocked){ photoViewLocked = true; photoViewLockY = window.scrollY || window.pageYOffset || 0;
@@ -4121,6 +4143,25 @@ function caseDegInfo(deg){
   return { deg:d, idx, m, palace:PALACE_OF[m], range:degRange(idx),
     dir:['北','东北','东','东南','南','西南','西','西北'][Math.round(d / 45) % 8] };
 }
+/* 必填校验：案例录入 = 定位 / 度数 / 距离；追加素材 = 度数 / 距离 */
+function caseReqMark(id, ok, msg){
+  const inp = document.getElementById(id);
+  if (!inp) return true;
+  inp.classList.toggle('case-req-err', !ok);
+  if (!ok){
+    toast(msg);
+    try { inp.focus(); inp.scrollIntoView({ block:'nearest', behavior:'smooth' }); } catch(e){}
+  }
+  return ok;
+}
+function caseCheckDeg(id, label){
+  const v = parseFloat(document.getElementById(id).value);
+  return caseReqMark(id, !isNaN(v) && isFinite(v) && v >= 0 && v <= 359.9, `请填写${label}（0~359.9°）`);
+}
+function caseCheckDist(id){
+  const v = parseFloat(document.getElementById(id).value);
+  return caseReqMark(id, !isNaN(v) && isFinite(v) && v >= 0, '请填写距离（米，可为 0）');
+}
 function caseInit(){
   const mask = document.getElementById('caseMask');
   if (!mask) return;
@@ -4156,6 +4197,7 @@ function caseInit(){
   let photoData = null;
 
   const refreshDegInfo = () => {
+    degEl.classList.remove('case-req-err');
     const raw = parseFloat(degEl.value);
     if (isNaN(raw)){ mtnEl.textContent = '未测'; infoEl.textContent = '—'; return null; }
     const inf = caseDegInfo(raw);
@@ -4164,10 +4206,10 @@ function caseInit(){
     return inf;
   };
   const refreshSnap = () => {
-    // 仅显示坐山朝向（如「子山午向」）；其余盘面参数暂时隐藏，但 caseCollectSnapshot() 仍全量采集进 payload。
+    // 仅显示坐山朝向（单行「坐山朝向：子山午向」）；其余盘面参数暂时隐藏，但 caseCollectSnapshot() 仍全量采集进 payload。
     const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
     document.getElementById('caseSnap').innerHTML =
-      `<div class="k">坐山朝向</div><div class="v">${sitM}山${faceM}向</div>`;
+      `坐山朝向：${sitM}山${faceM}向`;
   };
 
   // 清空照片（数据 + 预览 + input + 重拍按钮），供删除重拍与重置复用
@@ -4188,6 +4230,7 @@ function caseInit(){
     degEl.value = ''; mtnEl.textContent = '未测'; infoEl.textContent = '—';
     document.getElementById('caseDist').value = '';
     document.getElementById('caseNote').value = '';
+    document.querySelectorAll('.case-req-err').forEach(el => el.classList.remove('case-req-err'));
     clearPhoto();
   };
   // 定位：调用系统 Geolocation 获取当前位置（经纬度），可手动改写；失败给出提示
@@ -4201,6 +4244,7 @@ function caseInit(){
         pos => {
           const la = pos.coords.latitude.toFixed(6), lo = pos.coords.longitude.toFixed(6);
           locEl.value = la + ',' + lo;
+          locEl.classList.remove('case-req-err');
           locBtn.disabled = false;
         },
         err => { locEl.value = '定位失败（' + (err.code || '未知') + '），请手动填写'; locBtn.disabled = false; },
@@ -4298,8 +4342,22 @@ function caseInit(){
     else { degEl.value = rounded; refreshDegInfo(); }
   };
 
+  ['caseLocation','caseDeg','caseDist'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) inp.addEventListener('input', () => inp.classList.remove('case-req-err'));
+  });
+  ['matDeg','matDist'].forEach(id => {
+    const inp = document.getElementById(id);
+    if (inp) inp.addEventListener('input', () => inp.classList.remove('case-req-err'));
+  });
+
   // 提交：写入本地案例库（IndexedDB/localStorage）。首次提交创建案例；「继续下一个」时把本条作为素材追加到同一案例。
   document.getElementById('caseSubmit').onclick = async () => {
+    const locVal = document.getElementById('caseLocation').value.trim();
+    if (!caseReqMark('caseLocation', !!locVal && !/正在定位|设备不支持定位|定位失败/.test(locVal),
+      '请填写定位（点击「📍定位」获取当前位置，或手动填写）')) return;
+    if (!caseCheckDeg('caseDeg', '度数')) return;
+    if (!caseCheckDist('caseDist')) return;
     const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
     const customName = document.getElementById('caseName').value.trim();
     const name = customName || await caseNextName();     // 自定义名优先，留空则按年月日+3位流水自动生成
@@ -4448,6 +4506,7 @@ function caseLibInit(){
   const matDegEl = document.getElementById('matDeg'), matMtnEl = document.getElementById('matMtn'), matInfoEl = document.getElementById('matDegInfo');
   let matTargetId = null, matPhotoData = null;
   const matRefreshDeg = () => {
+    matDegEl.classList.remove('case-req-err');
     const raw = parseFloat(matDegEl.value);
     if (isNaN(raw)){ matMtnEl.textContent = '未测'; matInfoEl.textContent = '—'; return null; }
     const inf = caseDegInfo(raw);
@@ -4465,10 +4524,11 @@ function caseLibInit(){
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
     matTargetId = id;
     document.getElementById('caseMatTarget').innerHTML =
-      `<div class="k">案例编号</div><div class="v">${esc(r.name||'—')}</div>` +
-      `<div class="k">坐山朝向</div><div class="v">${esc(r.scene||'—')}</div>`;
+      `<div class="case-kv">案例编号：${esc(r.name||'—')}</div>` +
+      `<div class="case-kv">坐山朝向：${esc(r.scene||'—')}</div>`;
     matDegEl.value = ''; matMtnEl.textContent = '未测'; matInfoEl.textContent = '—';
     document.getElementById('matDist').value = '';
+    document.querySelectorAll('.case-req-err').forEach(el => el.classList.remove('case-req-err'));
     document.getElementById('matNote').value = '';
     matClearPhoto();
     matMask.classList.add('on');
@@ -4500,6 +4560,8 @@ function caseLibInit(){
   // 保存素材：追加到目标案例的 materials 数组
   document.getElementById('matSave').onclick = async () => {
     if (!matTargetId) return;
+    if (!caseCheckDeg('matDeg', '度数')) return;
+    if (!caseCheckDist('matDist')) return;
     const targetId = matTargetId;   // closeMat 会清空 matTargetId，先留存供后续刷新使用
     const degInfo = matRefreshDeg();
     const distRaw = parseFloat(document.getElementById('matDist').value);
@@ -4606,9 +4668,7 @@ function caseLibInit(){
       <div class="case-sect"><h4>实景拍照</h4>
         ${m.photoData ? `<img class="case-detail-photo" src="${m.photoData}" alt="实景照片（点击放大）" title="点击放大查看">` : '<div class="case-note-view">未拍摄</div>'}
       </div>
-      <div class="case-sect"><h4>距离</h4>
-        <div class="case-note-view">${m.distance != null ? esc(m.distance) + ' 米' : '—'}</div>
-      </div>
+      <div class="case-sect"><div class="case-dist-view">距离：${m.distance != null ? esc(m.distance) + '米' : '—'}</div></div>
       <div class="case-sect"><h4>备注说明</h4>
         <div class="case-note-view">${esc(m.note)||'—'}</div>
       </div>
@@ -7734,7 +7794,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v164 · 2026-12-23';
+const APP_VER = 'v166 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
