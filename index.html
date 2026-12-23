@@ -361,6 +361,11 @@
   .case-snap{display:grid; grid-template-columns:76px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
   .case-snap .k{color:#8a93a0;}
   .case-snap .v{color:#1f2733; font-weight:600;}
+  /* 案例录入弹窗内按钮：与输入框等高（42px），避免默认按钮窄矮 */
+  #caseMask .at-btn, #caseMatMask .at-btn{padding:8px 14px; min-height:42px; font-size:13.5px;
+    border:1px solid #c9d2dd; background:#eef2f6; color:#3c4552; border-radius:8px;
+    cursor:pointer; white-space:nowrap; line-height:1.4; box-sizing:border-box;}
+  #caseMask .at-btn:hover, #caseMatMask .at-btn:hover{background:#e3e9f0;}
   .case-deg-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
   .case-deg-row .deg-input{width:96px; flex:0 0 96px;}
   .case-mtn{display:inline-block; min-width:56px; padding:5px 8px; border:1px solid var(--border);
@@ -371,14 +376,15 @@
   .case-photo-retake{color:#b91c1c; background:#fef2f2; border-color:#fecaca; margin-left:8px;}
   .case-photo-retake:hover{background:#fee2e2;}
   .case-photo-preview{display:block; margin-top:8px; max-width:100%; max-height:220px; border-radius:8px; border:1px solid var(--border);}
-  .case-note{width:100%; min-height:52px; padding:8px 10px; font-size:13px; line-height:1.6;
+  /* 表单字号统一 16px：iOS Safari 仅对 <16px 输入框聚焦时自动放大页面，保留双指缩放 */
+  .case-note{width:100%; min-height:68px; padding:8px 10px; font-size:16px; line-height:1.6;
     font-family:inherit; color:var(--ink); border:1px solid var(--border); border-radius:8px;
     background:#fff; resize:vertical; box-sizing:border-box;}
   .case-note:focus{outline:none; border-color:#1d4fd8;}
   /* 案例命名 */
   .case-name-row{display:flex; align-items:center; gap:8px; margin-bottom:8px;}
   .case-name-row .at-label{min-width:34px; font-size:12.5px; color:#8a93a0; flex:0 0 34px;}
-  .case-name-input{flex:1; min-width:0; padding:8px 10px; font-size:13px; line-height:1.5;
+  .case-name-input{flex:1; min-width:0; padding:8px 10px; font-size:16px; line-height:1.5;
     font-family:inherit; color:var(--ink); border:1px solid var(--border); border-radius:8px;
     background:#fff; box-sizing:border-box;}
   .case-name-input:focus{outline:none; border-color:#1d4fd8;}
@@ -397,10 +403,33 @@
   .case-lib-item{border:1px solid var(--border); border-radius:9px; padding:10px 12px; background:#fafbfc;}
   .case-lib-item-hd{display:flex; align-items:center; gap:8px; cursor:pointer;}
   .case-lib-title{font-size:13.5px; font-weight:700; color:#1f2733; flex:1;}
+  .case-lib-scene{font-size:11.5px; color:#6b7280; white-space:nowrap;}
+  .case-lib-restore{padding:3px 9px; font-size:11.5px; color:#0f766e; background:#ecfdf5;
+    border:1px solid #a7f3d0; border-radius:999px; cursor:pointer; white-space:nowrap; font-weight:600;}
+  .case-lib-restore:hover{background:#d1fae5;}
+  .case-lib-del{padding:3px 9px; font-size:11.5px; color:#b91c1c; background:#fef2f2;
+    border:1px solid #fecaca; border-radius:999px; cursor:pointer; white-space:nowrap;}
+  .case-lib-del:hover{background:#fee2e2;}
   .case-detail-grid{display:grid; grid-template-columns:72px 1fr; gap:5px 8px; font-size:12.5px; line-height:1.55;}
   .case-detail-grid .k{color:#8a93a0;}
   .case-detail-grid .v{color:#1f2733; font-weight:600; word-break:break-all;}
-  .case-detail-photo{display:block; margin:8px 0 0; max-width:100%; max-height:260px; border-radius:8px; border:1px solid var(--border);}
+  .case-detail-photo{display:block; margin:8px 0 0; max-width:100%; max-height:260px; border-radius:8px; border:1px solid var(--border); cursor:zoom-in;}
+  .case-detail-photo:hover{border-color:#0f766e;}
+  .case-photo-preview{cursor:zoom-in;}
+  .case-loc-link{color:#0f766e; text-decoration:underline; text-underline-offset:2px; cursor:pointer;}
+  .case-map-btn{padding:8px 10px !important; min-height:42px; font-size:13px !important; color:#0f766e !important;
+    background:#ecfdf5 !important; border-color:#a7f3d0 !important; white-space:nowrap;}
+  #caseMapMask{z-index:10045;}
+  #caseImgZoomMask{z-index:10060; background:rgba(0,0,0,.9); align-items:center; justify-content:center;}
+  #caseImgZoomImg{display:block; max-width:96vw; max-height:92vh; object-fit:contain; border-radius:6px;}
+  #caseImgZoomClose{position:fixed; top:12px; right:16px; color:#fff; font-size:32px; font-weight:700; z-index:1;}
+  .case-map-coord{font-size:13px; font-weight:700; color:#1f2733; background:#f1f5f9; border-radius:8px;
+    padding:8px 10px; margin-bottom:10px; word-break:break-all;}
+  .case-map-opts{display:flex; flex-direction:column; gap:8px;}
+  .case-map-opt{padding:11px 14px; font-size:15px; font-weight:700; color:#0f766e; background:#ecfdf5;
+    border:1px solid #a7f3d0; border-radius:9px; cursor:pointer; text-align:left;}
+  .case-map-opt:hover{background:#d1fae5;}
+  .case-map-tip{font-size:11.5px; color:#8a93a0; line-height:1.6; margin-top:10px;}
   .case-submit-btn{width:100%; padding:10px; font-size:15px; font-weight:700; color:#fff !important;
     background:#1d4fd8; border:1px solid #1d4fd8; border-radius:999px; cursor:pointer;
     -webkit-appearance:none; appearance:none; font-family:inherit;}
@@ -408,6 +437,11 @@
   /* 追加素材弹窗（盖在案例库之上，低于指南针 10050） */
   #caseMatMask{z-index:10020;}
   #caseCmtMask{z-index:10030;}
+  #casePhotoViewMask{z-index:10040;}
+  .case-photo-view-img{display:block; width:100%; max-height:62vh; object-fit:contain;
+    border-radius:8px; border:1px solid var(--border); margin-bottom:12px; background:#f8fafc;}
+  .case-photo-pin{cursor:pointer;}
+  .case-photo-pin:hover rect{stroke:#dc2626; stroke-width:2.4;}
   .case-lib-mat{padding:4px 10px; font-size:11.5px; color:#0f766e; background:#ecfdf5;
     border:1px solid #a7f3d0; border-radius:999px; cursor:pointer; white-space:nowrap; font-weight:600;}
   .case-lib-mat:hover{background:#d1fae5;}
@@ -428,7 +462,7 @@
   .case-mat-cmt{padding:2px 8px; font-size:11px; color:#0f766e; background:#ecfdf5;
     border:1px solid #a7f3d0; border-radius:999px; cursor:pointer; flex:0 0 auto;}
   .case-mat-cmt:hover{background:#d1fae5;}
-  .case-cmt-input{min-height:96px; line-height:1.6;}
+  .case-cmt-input{min-height:120px; line-height:1.6;}   /* 16px 字号下四行文字高度 */
   .case-mat-del{padding:2px 8px; font-size:11px; color:#b91c1c; background:#fef2f2;
     border:1px solid #fecaca; border-radius:999px; cursor:pointer; flex:0 0 auto;}
   .case-mat-del:hover{background:#fee2e2;}
@@ -805,6 +839,7 @@
           <label class="at-label">定位</label>
           <input type="text" id="caseLocation" class="case-name-input" placeholder="点右侧按钮获取当前位置，或手动填写">
           <button type="button" id="caseGetLoc" class="at-btn">📍定位</button>
+          <button type="button" id="caseOpenMap" class="at-btn case-map-btn" style="display:none;">🗺地图</button>
         </div>
         <div class="case-name-row">
           <label class="at-label">名称</label>
@@ -908,6 +943,39 @@
       <div class="case-sect">
         <button type="button" id="caseCmtSave" class="case-submit-btn">保存评语</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- 盘面素材图片查看 -->
+<div class="rk-mask" id="casePhotoViewMask">
+  <div class="rk-modal" style="max-width:520px;">
+    <div class="rk-modal-hd">素材图片<a href="javascript:void(0)" id="casePhotoViewClose" class="rk-modal-x">&times;</a></div>
+    <div class="rk-modal-bd">
+      <img id="casePhotoViewImg" class="case-photo-view-img" alt="素材实景照片">
+      <div class="case-detail-grid" id="casePhotoViewMeta"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 实景照片点击放大 -->
+<div class="rk-mask" id="caseImgZoomMask">
+  <a href="javascript:void(0)" id="caseImgZoomClose" class="rk-modal-x">&times;</a>
+  <img id="caseImgZoomImg" alt="实景照片放大">
+</div>
+
+<!-- 经纬度 → 选择地图软件（腾讯/高德/百度） -->
+<div class="rk-mask" id="caseMapMask">
+  <div class="rk-modal" style="max-width:380px;">
+    <div class="rk-modal-hd">选择地图软件<a href="javascript:void(0)" id="caseMapClose" class="rk-modal-x">&times;</a></div>
+    <div class="rk-modal-bd">
+      <div class="case-map-coord" id="caseMapCoord"></div>
+      <div class="case-map-opts">
+        <button type="button" class="case-map-opt" data-map="tencent">腾讯地图（默认）</button>
+        <button type="button" class="case-map-opt" data-map="amap">高德地图</button>
+        <button type="button" class="case-map-opt" data-map="baidu">百度地图</button>
+      </div>
+      <div class="case-map-tip">选择后将打开对应地图并定位到该经纬度；手机未安装对应 App 时自动打开网页版地图。系统定位为 WGS84，已按各地图坐标系转换。</div>
     </div>
   </div>
 </div>
@@ -2114,13 +2182,14 @@ const MODULES = [
 
 /* ================= 静态盘面 ================= */
 const svg = document.getElementById('compass');
-let gBase, gMarkers, gHit;
+let gBase, gMarkers, gHit, gCasePhotos;
 
 function buildStatic(){
   RING_SHIFT = 0;                     // 静态盘面（二十四山、刻度环等）恒按地盘正针绘制
   gBase = el('g', {}, svg);
   gMarkers = el('g', {}, svg);
   gHit = el('g', {}, svg);
+  gCasePhotos = el('g', {id:'gCasePhotos'}, svg);   // 刻度环外独立图片层（案例还原）
 
   el('defs', {}, svg).innerHTML =
     `<marker id="arrG" markerWidth="10" markerHeight="10" refX="7.5" refY="5" orient="auto">
@@ -2262,7 +2331,163 @@ function buildStatic(){
     title.textContent = `点选为坐山：${m}山（${PALACE_OF[m]}宫 · ${degRange(i)}）`;
     p.addEventListener('click', () => { state.sit = i; state.faceDeg = opposite(i) * 15; render(); });
   });
+  renderCasePhotos();   // 重建盘面时恢复已还原的案例图片（刻度环外独立层）
 }
+
+/* ---------- 案例素材图片还原到盘面最外层（刻度环 440 之外独立层） ---------- */
+let casePhotoOverlay = null;   // { caseId, caseName, items:[{caseId,idx,scene,deg,degInfo,photoData,note,comment,mtnIdx}] }
+function renderCasePhotos(){
+  if (typeof gCasePhotos === 'undefined' || !gCasePhotos) return;
+  gCasePhotos.innerHTML = '';
+  if (!casePhotoOverlay || !casePhotoOverlay.items.length) return;
+  const groups = {};
+  casePhotoOverlay.items.forEach(it => { (groups[it.mtnIdx] = groups[it.mtnIdx] || []).push(it); });
+  Object.keys(groups).forEach(k => {
+    const arr = groups[k], n = arr.length;
+    arr.forEach((it, j) => {
+      const off = (j - (n - 1) / 2) * 3.4;         // 同山多图沿切向错开，避免重叠
+      const [x, y] = point((+k) * 15 + off, 458);  // 刻度环 424~440 之外，viewBox 边界 478 之内
+      const size = 24;
+      const g = el('g', {class:'case-photo-pin', 'data-case':it.caseId, 'data-idx':it.idx}, gCasePhotos);
+      el('rect', {x:x-size/2-1, y:y-size/2-1, width:size+2, height:size+2, rx:5,
+        fill:'#ffffff', stroke:'#7c3aed', 'stroke-width':1.5}, g);
+      el('image', {x:x-size/2, y:y-size/2, width:size, height:size, href:it.photoData,
+        preserveAspectRatio:'xMidYMid slice'}, g);
+      const t = el('title', {}, g);
+      t.textContent = `${MOUNTAINS[+k]}山 · 素材${it.idx+1} · 点击查看大图`;
+      g.addEventListener('click', ev => { ev.stopPropagation(); showCasePhotoViewer(casePhotoOverlay, it.idx); });
+    });
+  });
+}
+let photoViewLockY = 0, photoViewLocked = false;
+function showCasePhotoViewer(overlay, idx){
+  const it = overlay.items.find(x => x.idx === idx); if (!it || !it.photoData) return;
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const mask = document.getElementById('casePhotoViewMask');
+  document.getElementById('casePhotoViewImg').src = it.photoData;
+  const deg = it.degInfo ? `${Math.round(it.degInfo.deg*10)/10}° · ${it.degInfo.m}山（${it.degInfo.palace||'—'}宫）` : (it.deg != null ? `${it.deg}°` : '未测');
+  const mtn = (it.mtnIdx != null && MOUNTAINS[it.mtnIdx]) ? `${MOUNTAINS[it.mtnIdx]}山 · ` : '';
+  document.getElementById('casePhotoViewMeta').innerHTML =
+    `<div class="k">案例</div><div class="v">${esc(overlay.caseName)}</div>` +
+    `<div class="k">坐山朝向</div><div class="v">${esc(it.scene||'')}</div>` +
+    `<div class="k">所属山位</div><div class="v">${mtn}${esc(deg)}</div>` +
+    `<div class="k">备注</div><div class="v">${esc(it.note)||'—'}</div>` +
+    (it.comment ? `<div class="k">评语</div><div class="v">${esc(it.comment)}</div>` : '');
+  if (!photoViewLocked){ photoViewLocked = true; photoViewLockY = window.scrollY || window.pageYOffset || 0;
+    document.body.style.position='fixed'; document.body.style.top=(-photoViewLockY)+'px';
+    document.body.style.left='0'; document.body.style.right='0'; document.body.style.width='100%'; }
+  mask.classList.add('on');
+}
+function closeCasePhotoViewer(){
+  document.getElementById('casePhotoViewMask').classList.remove('on');
+  document.getElementById('casePhotoViewImg').removeAttribute('src');
+  if (photoViewLocked){ photoViewLocked = false;
+    document.body.style.position=''; document.body.style.top=''; document.body.style.left='';
+    document.body.style.right=''; document.body.style.width=''; window.scrollTo(0, photoViewLockY); }
+}
+document.getElementById('casePhotoViewClose').onclick = closeCasePhotoViewer;
+document.getElementById('casePhotoViewMask').addEventListener('click', e => { if (e.target.id === 'casePhotoViewMask') closeCasePhotoViewer(); });
+
+/* 实景照片点击放大（案例录入预览 / 追加素材预览 / 案例库具体内容） */
+function openCaseImgZoom(src){
+  if (!src) return;
+  const mask = document.getElementById('caseImgZoomMask');
+  document.getElementById('caseImgZoomImg').src = src;
+  mask.classList.add('on');
+}
+function closeCaseImgZoom(){
+  document.getElementById('caseImgZoomMask').classList.remove('on');
+  document.getElementById('caseImgZoomImg').removeAttribute('src');
+}
+document.getElementById('caseImgZoomClose').onclick = closeCaseImgZoom;
+document.getElementById('caseImgZoomMask').addEventListener('click', closeCaseImgZoom);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCaseImgZoom(); });
+
+/* 经纬度 → 调起合规地图软件（腾讯 / 高德 / 百度），系统定位 WGS84 转各地图坐标系 */
+const parseCaseCoord = s => {
+  const m = String(s || '').match(/(-?\d{1,2}(?:\.\d+)?)\s*[,，\s]\s*(-?\d{1,3}(?:\.\d+)?)/);
+  if (!m) return null;
+  const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+};
+const caseOutOfChina = (lat, lng) => (lng < 72.004 || lng > 137.8347 || lat < 0.8293 || lat > 55.8271);
+const caseTrLat = (x, y) => {
+  let r = -100 + 2*x + 3*y + 0.2*y*y + 0.1*x*y + 0.2*Math.sqrt(Math.abs(x));
+  r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+  r += (20*Math.sin(y*Math.PI) + 40*Math.sin(y/3*Math.PI)) * 2/3;
+  r += (160*Math.sin(y/12*Math.PI) + 320*Math.sin(y*Math.PI/30)) * 2/3;
+  return r;
+};
+const caseTrLng = (x, y) => {
+  let r = 300 + x + 2*y + 0.1*x*x + 0.1*x*y + 0.1*Math.sqrt(Math.abs(x));
+  r += (20*Math.sin(6*x*Math.PI) + 20*Math.sin(2*x*Math.PI)) * 2/3;
+  r += (20*Math.sin(x*Math.PI) + 40*Math.sin(x/3*Math.PI)) * 2/3;
+  r += (150*Math.sin(x/12*Math.PI) + 300*Math.sin(x/30*Math.PI)) * 2/3;
+  return r;
+};
+const caseWgs2Gcj = (lat, lng) => {
+  if (caseOutOfChina(lat, lng)) return [lat, lng];
+  const a = 6378245.0, ee = 0.00669342162296594323;
+  let dLat = caseTrLat(lng - 105.0, lat - 35.0), dLng = caseTrLng(lng - 105.0, lat - 35.0);
+  const radLat = lat / 180.0 * Math.PI;
+  let magic = Math.sin(radLat); magic = 1 - ee * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180.0) / ((a * (1 - ee)) / (magic * sqrtMagic) * Math.PI);
+  dLng = (dLng * 180.0) / (a / sqrtMagic * Math.cos(radLat) * Math.PI);
+  return [lat + dLat, lng + dLng];
+};
+const caseGcj2Bd = (lat, lng) => {
+  const x = lng, y = lat, z = Math.sqrt(x*x + y*y) + 0.00002*Math.sin(y*Math.PI*3000/180);
+  const theta = Math.atan2(y, x) + 0.000003*Math.cos(x*Math.PI*3000/180);
+  return [z*Math.sin(theta) + 0.006, z*Math.cos(theta) + 0.0065];
+};
+let caseMapPending = null;
+function openCaseMapChooser(locStr){
+  const c = parseCaseCoord(locStr);
+  if (!c){ alert('定位不是有效的经纬度（格式如 30.123456,120.123456），请先获取或填写定位坐标。'); return; }
+  caseMapPending = c;
+  document.getElementById('caseMapCoord').textContent = c.lat.toFixed(6) + ', ' + c.lng.toFixed(6);
+  document.getElementById('caseMapMask').classList.add('on');
+}
+function closeCaseMapChooser(){
+  document.getElementById('caseMapMask').classList.remove('on');
+  caseMapPending = null;
+}
+function caseLaunchMap(provider){
+  const c = caseMapPending; if (!c) return;
+  const [gcjLat, gcjLng] = caseWgs2Gcj(c.lat, c.lng);
+  const [bdLat, bdLng] = caseGcj2Bd(gcjLat, gcjLng);
+  const ttl = encodeURIComponent('案例位置');
+  const isMobile = /Android|iPhone|iPad|iPod|HarmonyOS/i.test(navigator.userAgent);
+  let scheme = null, web = null;
+  if (provider === 'tencent'){
+    const mk = `coord:${gcjLat.toFixed(6)},${gcjLng.toFixed(6)};title:${ttl}`;
+    web = `https://apis.map.qq.com/uri/v1/marker?marker=${mk}&referer=luopan_case`;
+  } else if (provider === 'amap'){
+    web = `https://uri.amap.com/marker?position=${gcjLng.toFixed(6)},${gcjLat.toFixed(6)}&name=${ttl}&src=luopan_case&coordinate=gaode&callnative=1`;
+  } else if (provider === 'baidu'){
+    scheme = `baidumap://map/marker?location=${bdLat.toFixed(6)},${bdLng.toFixed(6)}&title=${ttl}&coord_type=bd09ll&src=luopan_case`;
+    web = `https://api.map.baidu.com/marker?location=${bdLat.toFixed(6)},${bdLng.toFixed(6)}&title=${ttl}&content=&output=html&coord_type=bd09ll&src=luopan_case`;
+  }
+  closeCaseMapChooser();
+  if (!web) return;
+  if (scheme && isMobile){
+    const t = setTimeout(() => { if (!document.hidden) window.open(web, '_blank'); }, 2500);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(t); }, { once:true });
+    window.location.href = scheme;
+  } else {
+    window.open(web, '_blank');
+  }
+}
+document.getElementById('caseMapClose').onclick = closeCaseMapChooser;
+document.getElementById('caseMapMask').addEventListener('click', e => { if (e.target.id === 'caseMapMask') closeCaseMapChooser(); });
+document.querySelectorAll('.case-map-opt').forEach(b => b.onclick = () => caseLaunchMap(b.dataset.map));
+// 案例库中点击经纬度直接选地图
+document.addEventListener('click', e => {
+  const loc = e.target.closest('[data-openmap]');
+  if (loc){ e.preventDefault(); e.stopPropagation(); openCaseMapChooser(loc.dataset.openmap); }
+});
 
 /* 在盘面上标出当前分金线：普通分金画细线；空亡线画加粗红线并加提示点 */
 function drawFenjinLine(deg, color, label){
@@ -3846,6 +4071,7 @@ function caseInit(){
       document.getElementById('caseLocation').value = '';
       document.getElementById('caseNameHint').textContent = '编号规则：年月日+3 位流水（如 20261222001）';
     }
+    syncCaseMapBtn();
     degEl.value = ''; mtnEl.textContent = '未测'; infoEl.textContent = '—';
     document.getElementById('caseNote').value = '';
     clearPhoto();
@@ -3853,6 +4079,11 @@ function caseInit(){
   // 定位：调用系统 Geolocation 获取当前位置（经纬度），可手动改写；失败给出提示
   const locEl = document.getElementById('caseLocation');
   const locBtn = document.getElementById('caseGetLoc');
+  const openMapBtn = document.getElementById('caseOpenMap');
+  const syncCaseMapBtn = () => { if (openMapBtn) openMapBtn.style.display = parseCaseCoord(locEl.value) ? '' : 'none'; };
+  locEl.addEventListener('input', syncCaseMapBtn);
+  locEl.addEventListener('change', syncCaseMapBtn);
+  if (openMapBtn) openMapBtn.onclick = () => openCaseMapChooser(locEl.value);
   if (locBtn){
     locBtn.onclick = () => {
       if (!navigator.geolocation){ locEl.value = '设备不支持定位，请手动填写'; return; }
@@ -3861,6 +4092,7 @@ function caseInit(){
         pos => {
           const la = pos.coords.latitude.toFixed(6), lo = pos.coords.longitude.toFixed(6);
           locEl.value = la + ',' + lo;
+          syncCaseMapBtn();
           locBtn.disabled = false;
         },
         err => { locEl.value = '定位失败（' + (err.code || '未知') + '），请手动填写'; locBtn.disabled = false; },
@@ -3899,6 +4131,9 @@ function caseInit(){
     };
     rd.readAsDataURL(f);
   });
+  // 点击预览图放大查看
+  document.getElementById('casePhotoPreview').onclick = () => { if (photoData) openCaseImgZoom(photoData); };
+  document.getElementById('matPhotoPreview').onclick = () => { if (matPhotoData) openCaseImgZoom(matPhotoData); };
   // 删除重拍：清空当前照片与预览，再次调起相机
   document.getElementById('casePhotoRetake').onclick = () => {
     clearPhoto();
@@ -4189,7 +4424,7 @@ function caseLibInit(){
     return [main].concat(mats);
   };
   const itemDirText = m => m.degInfo
-    ? `${Math.round(m.degInfo.deg*10)/10}° · ${m.degInfo.m}山（${m.degInfo.palace||'—'}宫）· ${m.degInfo.dir||''}`
+    ? `${Math.round(m.degInfo.deg*10)/10}° · ${m.degInfo.m}山（${m.degInfo.palace||'—'}宫）`
     : (m.deg != null ? `${m.deg}°` : '未测方位');
 
   const renderList = async () => {
@@ -4202,7 +4437,12 @@ function caseLibInit(){
     listEl.innerHTML = rows.slice().reverse().map(r => {
       const title = r.name || r.scene || '—';
       return `<div class="case-lib-item" data-id="${r.id}">
-        <div class="case-lib-item-hd"><span class="case-lib-title">${esc(title)}</span></div>
+        <div class="case-lib-item-hd">
+          <span class="case-lib-title">${esc(title)}</span>
+          <span class="case-lib-scene">${esc(r.scene||'—')}</span>
+          <button type="button" class="case-lib-restore" data-restore="${r.id}">还原</button>
+          <button type="button" class="case-lib-del" data-del="${r.id}">删除</button>
+        </div>
         <div class="case-detail" data-detail="${r.id}" style="display:none;"></div>
       </div>`;
     }).join('');
@@ -4227,31 +4467,25 @@ function caseLibInit(){
     host.style.display = '';
   };
 
-  // 点某条素材明细 → 展开具体内容，字段与录入界面一致：案例命名 / 坐山朝向 / 方位度数 / 实景拍照 / 备注说明
+  // 点某条素材明细 → 展开具体内容：案例命名（定位可点开地图）/ 坐山朝向 / 实景拍照（点击放大）/ 备注说明 / 评语
   const showMatBody = async (caseId, idx, bodyEl) => {
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === caseId); if (!r) return;
     const m = buildCaseItems(r)[idx]; if (!m) return;
-    const deg = m.degInfo
-      ? `${Math.round(m.degInfo.deg*10)/10}° · ${m.degInfo.m}山（${m.degInfo.palace||'—'}宫）· ${m.degInfo.dir||''}${m.degInfo.range?' · '+m.degInfo.range:''}`
-      : (m.deg != null ? `${m.deg}°` : '未测');
+    const locHtml = m.location
+      ? `<a href="javascript:void(0)" class="case-loc-link" data-openmap="${esc(m.location)}">${esc(m.location)} 🗺</a>`
+      : '—';
     bodyEl.innerHTML = `
       <div class="case-sect"><h4>案例命名</h4>
         <div class="case-detail-grid">
-          <div class="k">定位</div><div class="v">${esc(m.location)||'—'}</div>
+          <div class="k">定位</div><div class="v">${locHtml}</div>
           <div class="k">名称</div><div class="v">${esc(m.name)||'—'}</div>
         </div>
       </div>
       <div class="case-sect"><h4>坐山朝向</h4>
         <div class="case-mat-dir">${esc(m.scene)||'—'}</div>
       </div>
-      <div class="case-sect"><h4>方位度数</h4>
-        <div class="case-detail-grid">
-          <div class="k">度数</div><div class="v">${esc(deg)}</div>
-          <div class="k">山</div><div class="v">${m.degInfo ? esc(m.degInfo.m)||'—' : '未测'}</div>
-        </div>
-      </div>
       <div class="case-sect"><h4>实景拍照</h4>
-        ${m.photoData ? `<img class="case-detail-photo" src="${m.photoData}" alt="实景照片">` : '<div class="case-note-view">未拍摄</div>'}
+        ${m.photoData ? `<img class="case-detail-photo" src="${m.photoData}" alt="实景照片（点击放大）" title="点击放大查看">` : '<div class="case-note-view">未拍摄</div>'}
       </div>
       <div class="case-sect"><h4>备注说明</h4>
         <div class="case-note-view">${esc(m.note)||'—'}</div>
@@ -4273,13 +4507,46 @@ function caseLibInit(){
     if (modal && !modal.contains(e.target)) e.preventDefault();
   }, { passive:false });
 
+  // 还原本案例各素材明细图片到盘面所属二十四山最外层（刻度环外独立层），关闭案例库露出盘面
+  const restoreCasePhotos = async id => {
+    const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
+    const items = buildCaseItems(r).map((m, idx) => {
+      const deg = m.degInfo ? m.degInfo.deg : m.deg;
+      return { caseId:id, idx, scene:m.scene, deg:deg != null ? deg : null,
+        degInfo:m.degInfo||null, photoData:m.photoData||null, note:m.note, comment:m.comment,
+        mtnIdx: deg != null ? degToIdx(deg) : null };
+    }).filter(m => m.photoData && m.mtnIdx != null);
+    if (!items.length){ alert('该案例下没有带方位度数的图片可还原。'); return; }
+    casePhotoOverlay = { caseId:id, caseName:r.name||'', items };
+    renderCasePhotos();
+    closeLib();
+  };
+
   listEl.addEventListener('click', async e => {
+    const photoImg = e.target.closest('.case-detail-photo');
+    if (photoImg){ e.stopPropagation(); openCaseImgZoom(photoImg.src); return; }
+    const locLink = e.target.closest('[data-openmap]');
+    if (locLink){ e.stopPropagation(); openCaseMapChooser(locLink.dataset.openmap); return; }
+    const del = e.target.closest('[data-del]');
+    if (del){ e.stopPropagation();
+      const id = +del.dataset.del;
+      if (confirm('确定删除这条案例（含全部素材明细）？')){
+        await CaseDB.remove(id);
+        if (casePhotoOverlay && casePhotoOverlay.caseId === id){ casePhotoOverlay = null; renderCasePhotos(); }
+        renderList();
+      }
+      return;
+    }
+    const restoreBtn = e.target.closest('[data-restore]');
+    if (restoreBtn){ e.stopPropagation(); await restoreCasePhotos(+restoreBtn.dataset.restore); return; }
     const matDel = e.target.closest('[data-matdel]');
     if (matDel){ e.stopPropagation();
       const id = +matDel.dataset.matdel, idx = +matDel.dataset.matidx;
       if (idx === 0){
         if (!confirm('确定删除这条案例（含全部素材明细）？')) return;
-        await CaseDB.remove(id); renderList(); return;
+        await CaseDB.remove(id);
+        if (casePhotoOverlay && casePhotoOverlay.caseId === id){ casePhotoOverlay = null; renderCasePhotos(); }
+        renderList(); return;
       }
       if (!confirm('确定删除这条素材明细？')) return;
       const rows = await CaseDB.all(); const r = rows.find(x => x.id === id);
@@ -7254,7 +7521,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v149 · 2026-12-22';
+const APP_VER = 'v152 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
