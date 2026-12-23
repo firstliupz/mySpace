@@ -433,8 +433,6 @@
   }
   .case-loc-copy:hover{background:#d1fae5;}
   .case-loc-copy.done{color:#fff; background:#0f766e; border-color:#0f766e;}
-  .case-map-btn{padding:8px 10px !important; min-height:42px; font-size:13px !important; color:#0f766e !important;
-    background:#ecfdf5 !important; border-color:#a7f3d0 !important; white-space:nowrap;}
   #caseMapMask{z-index:10045;}
   #caseImgZoomMask{z-index:10060; background:rgba(0,0,0,.9); align-items:center; justify-content:center;}
   #caseImgZoomImg{display:block; max-width:96vw; max-height:92vh; object-fit:contain; border-radius:6px;}
@@ -855,7 +853,6 @@
           <label class="at-label">定位</label>
           <input type="text" id="caseLocation" class="case-name-input" placeholder="点右侧按钮获取当前位置，或手动填写">
           <button type="button" id="caseGetLoc" class="at-btn">📍定位</button>
-          <button type="button" id="caseOpenMap" class="at-btn case-map-btn" style="display:none;">🗺地图</button>
         </div>
         <div class="case-name-row">
           <label class="at-label">名称</label>
@@ -944,7 +941,14 @@
         <img id="matPhotoPreview" class="case-photo-preview" style="display:none;" alt="形峦照片预览">
       </div>
       <div class="case-sect">
-        <h4>形峦信息说明</h4>
+        <h4>距离</h4>
+        <div class="case-deg-row">
+          <input type="number" id="matDist" class="deg-input" min="0" step="0.1" inputmode="decimal" placeholder="输入距离">
+          <span class="case-dist-unit">米</span>
+        </div>
+      </div>
+      <div class="case-sect">
+        <h4>备注说明</h4>
         <textarea id="matNote" class="case-note" rows="2" placeholder="填写该方位的形峦信息（如来龙、砂水、朝向形势等，选填）"></textarea>
       </div>
       <div class="case-sect">
@@ -4143,7 +4147,6 @@ function caseInit(){
       document.getElementById('caseLocation').value = '';
       document.getElementById('caseNameHint').textContent = '编号规则：年月日+3 位流水（如 20261222001）';
     }
-    syncCaseMapBtn();
     degEl.value = ''; mtnEl.textContent = '未测'; infoEl.textContent = '—';
     document.getElementById('caseDist').value = '';
     document.getElementById('caseNote').value = '';
@@ -4152,11 +4155,6 @@ function caseInit(){
   // 定位：调用系统 Geolocation 获取当前位置（经纬度），可手动改写；失败给出提示
   const locEl = document.getElementById('caseLocation');
   const locBtn = document.getElementById('caseGetLoc');
-  const openMapBtn = document.getElementById('caseOpenMap');
-  const syncCaseMapBtn = () => { if (openMapBtn) openMapBtn.style.display = parseCaseCoord(locEl.value) ? '' : 'none'; };
-  locEl.addEventListener('input', syncCaseMapBtn);
-  locEl.addEventListener('change', syncCaseMapBtn);
-  if (openMapBtn) openMapBtn.onclick = () => openCaseMapChooser(locEl.value);
   if (locBtn){
     locBtn.onclick = () => {
       if (!navigator.geolocation){ locEl.value = '设备不支持定位，请手动填写'; return; }
@@ -4165,7 +4163,6 @@ function caseInit(){
         pos => {
           const la = pos.coords.latitude.toFixed(6), lo = pos.coords.longitude.toFixed(6);
           locEl.value = la + ',' + lo;
-          syncCaseMapBtn();
           locBtn.disabled = false;
         },
         err => { locEl.value = '定位失败（' + (err.code || '未知') + '），请手动填写'; locBtn.disabled = false; },
@@ -4431,6 +4428,7 @@ function caseLibInit(){
       `<div class="k">案例编号</div><div class="v">${esc(r.name||'—')}</div>` +
       `<div class="k">坐山朝向</div><div class="v">${esc(r.scene||'—')}</div>`;
     matDegEl.value = ''; matMtnEl.textContent = '未测'; matInfoEl.textContent = '—';
+    document.getElementById('matDist').value = '';
     document.getElementById('matNote').value = '';
     matClearPhoto();
     matMask.classList.add('on');
@@ -4462,25 +4460,29 @@ function caseLibInit(){
   // 保存素材：追加到目标案例的 materials 数组
   document.getElementById('matSave').onclick = async () => {
     if (!matTargetId) return;
+    const targetId = matTargetId;   // closeMat 会清空 matTargetId，先留存供后续刷新使用
     const degInfo = matRefreshDeg();
-    const rows = await CaseDB.all(); const r = rows.find(x => x.id === matTargetId); if (!r) return;
+    const distRaw = parseFloat(document.getElementById('matDist').value);
+    const distance = (!isNaN(distRaw) && distRaw >= 0) ? Math.round(distRaw * 100) / 100 : null;   // 实景距离（米）
+    const rows = await CaseDB.all(); const r = rows.find(x => x.id === targetId); if (!r) return;
     if (!Array.isArray(r.materials)) r.materials = [];
     r.materials.push({
       deg: degInfo ? degInfo.deg : null,
       degInfo: degInfo || null,
       photoData: matPhotoData,
+      distance,
       note: document.getElementById('matNote').value.trim(),
       addedAt: new Date().toISOString()
     });
-    await CaseDB.update(matTargetId, { materials:r.materials });
+    await CaseDB.update(targetId, { materials:r.materials });
     closeMat();
     // 追加后重建列表；若该案例详情原本展开，则重新展开并刷新素材明细
-    const before = listEl.querySelector('.case-lib-item[data-id="'+matTargetId+'"]');
+    const before = listEl.querySelector('.case-lib-item[data-id="'+targetId+'"]');
     const wasOpen = !!(before && before.querySelector('.case-detail').style.display !== 'none');
     await renderList();
     if (wasOpen){
-      const item = listEl.querySelector('.case-lib-item[data-id="'+matTargetId+'"]');
-      if (item){ await showDetail(matTargetId, item.querySelector('.case-detail')); }
+      const item = listEl.querySelector('.case-lib-item[data-id="'+targetId+'"]');
+      if (item){ await showDetail(targetId, item.querySelector('.case-detail')); }
     }
   };
 
@@ -7621,7 +7623,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v157 · 2026-12-23';
+const APP_VER = 'v159 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
