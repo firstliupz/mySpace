@@ -4103,6 +4103,17 @@ function caseCollectSnapshot(){
   ];
   return rows;
 }
+/* 从案例记录中提取录入时的精确朝向度数（优先 faceDeg 字段，兼容旧 snapshot / scene） */
+function caseRecordFaceDeg(r){
+  if (!r) return null;
+  if (typeof r.faceDeg === 'number' && isFinite(r.faceDeg)) return normalizeDeg(r.faceDeg);
+  const snap = Array.isArray(r.snapshot) ? r.snapshot : [];
+  const row = snap.find(x => Array.isArray(x) && x[0] === '朝向');
+  if (row){ const m = String(row[1]).match(/([0-9]+(?:\.[0-9]+)?)\s*°/); if (m) return normalizeDeg(parseFloat(m[1])); }
+  const sc = r.scene ? String(r.scene).match(/山(.+?)向/) : null;
+  if (sc){ const idx = MOUNTAINS.indexOf(sc[1]); if (idx >= 0) return idx * 15; }
+  return null;
+}
 /* 度数 → 二十四山信息（显示用，不改动盘面） */
 function caseDegInfo(deg){
   const d = ((deg % 360) + 360) % 360;
@@ -4310,6 +4321,7 @@ function caseInit(){
           deg: degInfo ? degInfo.deg : null,
           degInfo: degInfo || null,
           scene: sitM + '山' + faceM + '向',
+          faceDeg: normalizeDeg(state.faceDeg), sit: state.sit,   // 录入时盘面精确坐向度数（还原用）
           snapshot: caseCollectSnapshot(),
           photoData: photoData || null,
           distance,
@@ -4330,6 +4342,7 @@ function caseInit(){
       const payload = {
         name, location,                                 // 案例编号（唯一）+ 定位，保证独立性与完整性
         scene: sitM + '山' + faceM + '向',
+        faceDeg: normalizeDeg(state.faceDeg), sit: state.sit,   // 录入时盘面精确坐向度数（还原时按此复原盘面，非仅正针）
         snapshot: caseCollectSnapshot(),
         degInfo,
         photo: photoData ? '已拍摄' : '未拍摄',
@@ -4496,6 +4509,7 @@ function caseLibInit(){
     r.materials.push({
       deg: degInfo ? degInfo.deg : null,
       degInfo: degInfo || null,
+      faceDeg: normalizeDeg(state.faceDeg), sit: state.sit,   // 录入时盘面精确坐向度数（还原用）
       photoData: matPhotoData,
       distance,
       note: document.getElementById('matNote').value.trim(),
@@ -4615,10 +4629,18 @@ function caseLibInit(){
     if (modal && !modal.contains(e.target)) e.preventDefault();
   }, { passive:false });
 
-  // 还原本案例各素材明细图片到盘面所属二十四山最外层（刻度环外独立层），关闭案例库露出盘面
+  // 还原本案例：先按录入时的精确坐向度数复原盘面，再各素材明细图片投影到所属二十四山最外层（刻度环外独立层）
   const restoreCasePhotos = async id => {
     clearCasePhotos();   // v153：还原前先清除上一次还原到盘面的图片（选择其他案例时不留旧图）
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
+    // 按案例原坐向的精确度数（非仅正针山位）调整盘面；render() 会更新 ROT、控件并刷新清图基线
+    const fd = caseRecordFaceDeg(r);
+    if (fd != null){
+      state.faceDeg = fd;
+      state.sit = (typeof r.sit === 'number' && r.sit >= 0 && r.sit < 24)
+        ? r.sit : opposite(degToIdx(fd));
+      render();
+    }
     const items = buildCaseItems(r).map((m, idx) => {
       const deg = m.degInfo ? m.degInfo.deg : m.deg;
       return { caseId:id, idx, scene:m.scene, deg:deg != null ? deg : null,
@@ -7712,7 +7734,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v163 · 2026-12-23';
+const APP_VER = 'v164 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
