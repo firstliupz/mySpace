@@ -441,9 +441,6 @@
   .case-import-tip{font-size:12px; color:#5b6472; line-height:1.65; background:#f8fafc;
     border:1px solid var(--border); border-radius:8px; padding:9px 11px; margin-bottom:10px;}
   .case-import-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;}
-  .case-import-textarea{width:100%; min-height:110px; padding:9px 10px; font-size:16px; line-height:1.5;
-    border:1px solid var(--border); border-radius:8px; box-sizing:border-box; resize:vertical;
-    font-family:inherit; color:#1f2733; background:#fff;}
   .case-import-filename{font-size:12px; color:#0f766e; font-weight:600;}
   #caseImgZoomMask{z-index:10060; background:rgba(0,0,0,.9); align-items:center; justify-content:center;}
   #caseImgZoomImg{display:block; max-width:96vw; max-height:92vh; object-fit:contain; border-radius:6px;}
@@ -926,27 +923,19 @@
   </div>
 </div>
 
-<!-- 导入案例 JSON（兼容微信中收到的导出文件） -->
+<!-- 导入案例 JSON（整文件导入，兼容微信中收到的导出文件；按 iOS / Android 分别提示） -->
 <div class="rk-mask" id="caseImportMask">
   <div class="rk-modal" style="max-width:520px;">
     <div class="rk-modal-hd">导入案例<a href="javascript:void(0)" id="caseImportClose" class="rk-modal-x">&times;</a></div>
     <div class="rk-modal-bd">
-      <div class="case-import-tip">
-        微信中收到 <b>案例库_日期.json</b> 后，可任选一种方式导入：<br>
-        ① 点开文件 →「…」→「用其他应用打开」→ 选浏览器打开本页 → 点下方「选择 JSON 文件」；<br>
-        ② 或点开文件后全选复制内容，粘贴到下方文本框；<br>
-        ③ 或先「保存到手机」，再用「选择 JSON 文件」从手机文件中选取。<br>
-        导入为<b>合并追加</b>，同名案例也会一并导入；导入后新案例会在列表中高亮显示，不清空现有案例。
-      </div>
+      <div class="case-import-tip" id="caseImportGuide"></div>
       <div class="case-import-row">
         <button type="button" id="caseImportPick" class="case-lib-op" style="padding:8px 14px;">📂 选择 JSON 文件</button>
-        <input type="file" id="caseImportFile" accept=".json,application/json" style="display:none;">
+        <input type="file" id="caseImportFile" style="display:none;">
         <span class="case-import-filename" id="caseImportFileTip"></span>
       </div>
-      <textarea id="caseImportText" class="case-import-textarea" rows="4" placeholder="也可直接将 JSON 内容粘贴到这里"></textarea>
-      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:12px;">
+      <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:10px;">
         <button type="button" id="caseImportCancel" class="case-lib-op" style="padding:8px 14px;">取消</button>
-        <button type="button" id="caseImportDo" class="case-submit-btn">导入到案例库</button>
       </div>
     </div>
   </div>
@@ -4737,38 +4726,41 @@ function caseLibInit(){
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
-  /* 导入 JSON：兼容微信中收到的导出文件（选文件 / 粘贴文本），合并追加、同名跳过 */
+  /* 导入 JSON：仅整文件导入；按 iOS / Android 分别给出微信取文件指引；合并追加、同名不跳过、导入后高亮 */
   const impMask = document.getElementById('caseImportMask');
-  const impText = document.getElementById('caseImportText');
+  const impGuide = document.getElementById('caseImportGuide');
   const impFile = document.getElementById('caseImportFile');
   const impFileTip = document.getElementById('caseImportFileTip');
+  const isIOSDevice = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  impGuide.innerHTML = isIOSDevice
+    ? '<b>iPhone 从微信导入：</b>① 微信点开 <b>案例库_日期.json</b> → 右上角「···」→「存储到文件」（选「我的 iPhone」或 iCloud Drive）；' +
+      '② 微信右上角「···」→「在 Safari 中打开」本页；③ 点「案例库 → 导入 JSON → 选择 JSON 文件」→ 在文件列表点「浏览」→「iCloud Drive」→「下载项」或「微信」，选中该文件即自动导入。<br>' +
+      '找不到文件时，请先在微信里把文件「存储到文件」；不要在微信内置浏览器中直接选文件。'
+    : '<b>安卓从微信导入：</b>① 微信点开 <b>案例库_日期.json</b> → 右上角「···」→「保存到手机 / 另存为」；' +
+      '② 若微信内选不到文件，点微信右上角「···」→「在浏览器中打开」本页；③ 点「案例库 → 导入 JSON → 选择 JSON 文件」→ 从「内部存储 / Download」或「微信文件」中选中该文件即自动导入。<br>' +
+      '导入为<b>合并追加</b>，同名案例也会一并导入；导入后新案例会在列表中高亮显示，不清空现有案例。';
   const closeImport = () => {
     impMask.classList.remove('on');
-    impText.value = ''; impFile.value = ''; impFileTip.textContent = '';
+    impFile.value = ''; impFileTip.textContent = '';
   };
   document.getElementById('caseLibImport').onclick = () => {
-    impText.value = ''; impFile.value = ''; impFileTip.textContent = '';
+    impFile.value = ''; impFileTip.textContent = '';
     impMask.classList.add('on');   // 案例库仍打开，不动 body 滚动锁
   };
   document.getElementById('caseImportClose').onclick = closeImport;
   document.getElementById('caseImportCancel').onclick = closeImport;
   impMask.addEventListener('click', e => { if (e.target === impMask) closeImport(); });
   document.getElementById('caseImportPick').onclick = () => impFile.click();
-  impFile.addEventListener('change', () => {
-    const f = impFile.files && impFile.files[0]; if (!f) return;
-    const reader = new FileReader();
-    reader.onload = () => { impText.value = String(reader.result || ''); impFileTip.textContent = '已读取：' + f.name; };
-    reader.onerror = () => { impFileTip.textContent = '读取失败，请改用粘贴方式'; };
-    reader.readAsText(f, 'utf-8');
-  });
-  document.getElementById('caseImportDo').onclick = async () => {
-    const txt = impText.value.trim();
-    if (!txt){ alert('请先选择 JSON 文件，或粘贴 JSON 内容。'); return; }
+
+  const doImportJson = async (txt) => {
     let data;
-    try { data = JSON.parse(txt); } catch(e){ alert('JSON 格式不正确，请确认内容完整（含照片的文件较大，复制时请勿遗漏）。'); return; }
+    try { data = JSON.parse(txt); }
+    catch(e){ impFile.value = ''; impFileTip.textContent = '';
+      alert('文件不是有效的 JSON，请确认选择的是「案例库_日期.json」导出文件。'); return; }
     let arr = Array.isArray(data) ? data : (Array.isArray(data.cases) ? data.cases : (Array.isArray(data.data) ? data.data : [data]));
     arr = arr.filter(x => x && typeof x === 'object' && (x.name || x.scene || x.materials || x.snapshot));
-    if (!arr.length){ alert('未找到可导入的案例记录。'); return; }
+    if (!arr.length){ impFile.value = ''; impFileTip.textContent = ''; alert('文件中未找到可导入的案例记录。'); return; }
     const addedIds = [];
     for (const r of arr){
       const rec = Object.assign({}, r);
@@ -4786,6 +4778,15 @@ function caseLibInit(){
     if (firstEl){ try { firstEl.scrollIntoView({ block:'center', behavior:'smooth' }); } catch(e){} }
     alert(`导入完成：成功导入 ${addedIds.length} 条，已在列表中高亮显示。`);
   };
+  // 不设 accept：iOS 文件选择器设了扩展名过滤反而会隐藏微信存下来的 JSON；按文件内容校验即可
+  impFile.addEventListener('change', () => {
+    const f = impFile.files && impFile.files[0]; if (!f) return;
+    impFileTip.textContent = '正在读取：' + f.name;
+    const reader = new FileReader();
+    reader.onload = () => doImportJson(String(reader.result || '').trim());
+    reader.onerror = () => { impFileTip.textContent = '读取失败，请重新选择文件'; impFile.value = ''; };
+    reader.readAsText(f, 'utf-8');
+  });
 }
 
 function renderResults(){
@@ -7711,7 +7712,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v162 · 2026-12-23';
+const APP_VER = 'v163 · 2026-12-23';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
