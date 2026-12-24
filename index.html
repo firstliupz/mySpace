@@ -2495,7 +2495,7 @@ function buildStatic(){
 }
 
 /* ---------- 案例素材图片还原到盘面最外层（刻度环 440 之外独立层） ---------- */
-let casePhotoOverlay = null;   // { caseId, caseName, items:[{caseId,idx,scene,deg,degInfo,photoData,note,comment,mtnIdx}] }
+let casePhotoOverlay = null;   // { caseId, caseName, items:[{caseId,idx,scene,deg(精确方位度数),degInfo,photoData,note,comment,mtnIdx}] }
 let lastSitForPhotos = null;   // 上次绘制时的坐山/朝向，用于检测切换坐山朝向 → 清除还原图片
 function clearCasePhotos(){
   casePhotoOverlay = null;
@@ -2506,21 +2506,31 @@ function renderCasePhotos(){
   if (typeof gCasePhotos === 'undefined' || !gCasePhotos) return;
   gCasePhotos.innerHTML = '';
   if (!casePhotoOverlay || !casePhotoOverlay.items.length) return;
+  // v176：按录入时实测的精确方位度数落点（不再归并到二十四山中心角）；
+  // 仅当多条素材测得的度数完全相同（0.1° 精度）才沿切向微错开，避免图块重叠
   const groups = {};
-  casePhotoOverlay.items.forEach(it => { (groups[it.mtnIdx] = groups[it.mtnIdx] || []).push(it); });
+  casePhotoOverlay.items.forEach(it => {
+    const deg = (it.deg != null && isFinite(+it.deg)) ? normalizeDeg(+it.deg)
+              : (it.mtnIdx != null ? it.mtnIdx * 15 : null);
+    if (deg == null) return;
+    it.pinDeg = deg;
+    const key = Math.round(deg * 10) / 10;
+    (groups[key] = groups[key] || []).push(it);
+  });
   Object.keys(groups).forEach(k => {
     const arr = groups[k], n = arr.length;
     arr.forEach((it, j) => {
-      const off = (j - (n - 1) / 2) * 3.4;         // 同山多图沿切向错开，避免重叠
-      const [x, y] = point((+k) * 15 + off, 458);  // 刻度环 424~440 之外，viewBox 边界 478 之内
+      const off = (j - (n - 1) / 2) * 3.4;         // 同度数多图沿切向错开，避免重叠
+      const [x, y] = point(it.pinDeg + off, 458);  // 刻度环 424~440 之外，viewBox 边界 478 之内
       const size = 24;
-      const g = el('g', {class:'case-photo-pin', 'data-case':it.caseId, 'data-idx':it.idx}, gCasePhotos);
+      const g = el('g', {class:'case-photo-pin', 'data-case':it.caseId, 'data-idx':it.idx,
+        'data-deg':Math.round(it.pinDeg * 10) / 10}, gCasePhotos);
       el('rect', {x:x-size/2-1, y:y-size/2-1, width:size+2, height:size+2, rx:5,
         fill:'#ffffff', stroke:'#7c3aed', 'stroke-width':1.5}, g);
       el('image', {x:x-size/2, y:y-size/2, width:size, height:size, href:it.photoData,
         preserveAspectRatio:'xMidYMid slice'}, g);
       const t = el('title', {}, g);
-      t.textContent = `${MOUNTAINS[+k]}山 · 素材${it.idx+1} · 点击查看大图`;
+      t.textContent = `${fmtDeg(it.pinDeg)}° · ${MOUNTAINS[degToIdx(it.pinDeg)]}山 · 素材${it.idx+1} · 点击查看大图`;
       g.addEventListener('click', ev => { ev.stopPropagation(); showCasePhotoViewer(casePhotoOverlay, it.idx); });
     });
   });
@@ -4788,7 +4798,7 @@ function caseLibInit(){
     if (modal && !modal.contains(e.target)) e.preventDefault();
   }, { passive:false });
 
-  // 还原本案例：先按录入时的精确坐向度数复原盘面，再各素材明细图片投影到所属二十四山最外层（刻度环外独立层）
+  // 还原本案例：先按录入时的精确坐向度数复原盘面，再各素材明细图片投影到实测精确方位度数（刻度环外独立层）
   const restoreCasePhotos = async id => {
     clearCasePhotos();   // v153：还原前先清除上一次还原到盘面的图片（选择其他案例时不留旧图）
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
@@ -4801,10 +4811,11 @@ function caseLibInit(){
       render();
     }
     const items = buildCaseItems(r).map((m, idx) => {
-      const deg = m.degInfo ? m.degInfo.deg : m.deg;
-      return { caseId:id, idx, scene:m.scene, deg:deg != null ? deg : null,
+      const raw = m.degInfo ? m.degInfo.deg : m.deg;
+      const deg = (raw != null && raw !== '' && isFinite(+raw)) ? normalizeDeg(+raw) : null;
+      return { caseId:id, idx, scene:m.scene, deg,
         degInfo:m.degInfo||null, photoData:m.photoData||null, note:m.note, comment:m.comment,
-        mtnIdx: deg != null ? degToIdx(deg) : null };
+        mtnIdx: deg != null ? degToIdx(deg) : (m.degInfo && m.degInfo.idx != null ? m.degInfo.idx : null) };
     }).filter(m => m.photoData && m.mtnIdx != null);
     if (!items.length){ alert('该案例下没有带方位度数的图片可还原。'); return; }
     casePhotoOverlay = { caseId:id, caseName:r.name||'', items };
@@ -8101,7 +8112,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v175 · 2026-12-24';
+const APP_VER = 'v176 · 2026-12-24';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
