@@ -383,8 +383,10 @@
     -webkit-appearance:none; appearance:none; border:1px solid #c9d2dd; background:#eef2f6; color:#3c4552; border-radius:6px; cursor:pointer;
     -webkit-tap-highlight-color:transparent; touch-action:manipulation;}
   .xs-head .xs-dev-right .dev-chk{width:16px; height:16px; flex:0 0 16px; margin:0;}
-  .xs-xiu-info{font-size:12.5px; line-height:1.6; padding:8px 4px 2px; color:#334155; white-space:normal; word-break:break-word;}   /* 消砂：星宿落宿信息（文本，仅在实测后显示） */
+  .xs-xiu-info{font-size:12.5px; line-height:1.6; padding:8px 4px 2px; color:#334155; white-space:normal; word-break:break-word;}   /* 消砂：星宿落宿信息与两行生克判定（仅在实测后显示） */
   .xs-xiu-info b{color:#0f172a;}
+  .xs-judge-line{margin-top:3px; padding-top:3px; border-top:1px dashed #e8edf3;}
+  .xs-judge-line .xs-jl-tag{font-weight:800; color:#0f172a;}
   .xs-sanliu-info{font-size:12.5px; line-height:1.6; padding:2px 4px 8px; color:#334155; white-space:normal; word-break:break-word;}   /* 消砂：三吉六秀文字判定（实测后显示一行） */
   .annual-test{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;
     padding:8px 10px; background:#f4f6f8; border:1px solid var(--border); border-radius:8px; font-size:13px;}
@@ -3601,19 +3603,29 @@ function updateXiaoShaDisplay(){
   if (dvChk) dvChk.checked = !!state.xiaoShaDevOn;
   const dvVal = document.getElementById('xsDevVal');
   if (dvVal) dvVal.textContent = (state.xiaoShaDev >= 0 ? '+' : '') + state.xiaoShaDev + '°';
-  // 星宿：以实测原始度数（不经偏转）直查二十八宿度盘范围；与上方「方位」（含偏转）互不干扰
+  // 星宿：坐山与砂峰均按原始度数（不经偏转）直查二十八宿度盘；以「二十八宿本五行」与「赖公二十四山五行」各作一行生克判定
   if (xiuEl){
     if (state.xiaoShaDeg === undefined || isNaN(state.xiaoShaDeg)){ xiuEl.innerHTML = ''; }
     else {
-      const r = findXiu(state.xiaoShaDeg);
-      const rec = RK_XIU_BY_N[r.n];
-      const wx = rec.f.charAt(1);                 // 七曜/五行（日/月/木/火/土/金/水）
-      const g = rec.g;                             // 吉/凶
-      const gColor = g === '吉' ? '#16a34a' : '#dc2626';
+      const r = findXiu(state.xiaoShaDeg), rec = RK_XIU_BY_N[r.n];
+      const sitM = MOUNTAINS[state.sit], shaM = (state.xiaoSha !== undefined) ? MOUNTAINS[state.xiaoSha] : '';
+      const shaRawM = MOUNTAINS[degToIdx(normalizeDeg(state.xiaoShaDeg))];   // 二十八宿行按原始度数取地盘山名，不随人盘偏转
+      const sr = findXiu(normalizeDeg(state.faceDeg + 180)), sRec = RK_XIU_BY_N[sr.n];
+      const sitWx = xsWuXingOf(sr.n), shaWx = xsWuXingOf(r.n), xRel = xsShengKe(sitWx.el, shaWx.el);
+      const lSit = LAI_WUXING[sitM], lSha = LAI_WUXING[shaM];
+      const lRel = (lSit && lSha) ? xsShengKe(lSit.el, lSha.el) : null;
+      const jiHtml = ji => '<span style="color:' + (ji === '吉' ? '#16a34a' : '#dc2626') + ';font-weight:700">' + ji + '</span>';
+      const xiuLine = '<div class="xs-judge-line"><span class="xs-jl-tag">二十八宿：</span>' +
+        '坐山' + sitM + '(' + sRec.f + ')，五行属' + sitWx.label + '；砂峰' + shaRawM + '(' + rec.f + ')，五行属' + shaWx.label + '；' +
+        xRel.rel + '-' + xRel.sand + '-' + jiHtml(xRel.ji) + '</div>';
+      const laiLine = lRel
+        ? '<div class="xs-judge-line"><span class="xs-jl-tag">赖公拔砂：</span>' +
+          '坐山' + sitM + '，五行属' + lSit.label + '；砂峰' + shaM + '，五行属' + lSha.label + '；' +
+          lRel.rel + '-' + jiHtml(lRel.ji) + '</div>'
+        : '';
       xiuEl.innerHTML =
-        '测得 ' + (Math.round(state.xiaoShaDeg * 10) / 10) + '° → <b>' + rec.f + '</b>（' + rec.x + '）<br>' +
-        '度盘范围：' + dms2(r.start) + ' – ' + dms2(r.end) + '　古度：' + r.arc + '<br>' +
-        '五行：' + wx + '　吉凶：<span style="color:' + gColor + ';font-weight:700">' + g + '</span>';
+        '测得 ' + (Math.round(state.xiaoShaDeg * 10) / 10) + '° → <b>' + rec.f + '</b>（' + rec.x + '）　度盘范围：' + dms2(r.start) + ' – ' + dms2(r.end) + '　古度：' + r.arc +
+        xiuLine + laiLine;
     }
   }
   // 三吉六秀判定：以「方位显示框」所示山（含偏转，即拨砂所用中针山）对照三吉六秀；与星宿（原始度数、无偏转）互不干扰
@@ -6322,6 +6334,40 @@ function dms2(deg){
   const d = Math.floor(deg + 1e-9), m = Math.round((deg - d) * 60);
   return d + '°' + (m < 10 ? '0' : '') + m + '′';
 }
+/* ===== 消砂两行生克判定：二十八宿本五行 / 赖公二十四山五行 =====
+   二十八宿五行口诀：角奎斗井属木，亢娄牛鬼属金，氐胃女柳属土，尾觜室翼属火，箕参壁轸属水；
+   带「日」四宿（房日兔·虚日鼠·昴日鸡·星日马）与带「月」四宿（心月狐·危月燕·毕月乌·张月鹿）
+   皆归火，五行性分别标注「日火」「月火」（七曜字不再直接当五行显示）。
+   赖公二十四山五行（人盘中针拨砂）：子午卯酉太阳火，甲庚丙壬太阴火，乾坤艮巽本属木，
+   乙辛丁癸便属土，辰戌丑未即是金，寅申巳亥皆属水。
+   生克五砂以坐山为我、砂峰为客：生我=生砂(食神)吉、同我=旺砂吉、我克=奴砂(财砂)吉、
+   我生=泄砂凶、克我=煞砂(七煞)凶。 */
+const XIU_WUXING = {
+  '角':'木','奎':'木','斗':'木','井':'木',
+  '亢':'金','娄':'金','牛':'金','鬼':'金',
+  '氐':'土','胃':'土','女':'土','柳':'土',
+  '尾':'火','觜':'火','室':'火','翼':'火',
+  '箕':'水','参':'水','壁':'水','轸':'水',
+  '房':'日火','虚':'日火','昴':'日火','星':'日火',
+  '心':'月火','危':'月火','毕':'月火','张':'月火'
+};
+const LAI_WUXING = {};
+'子午卯酉'.split('').forEach(c => LAI_WUXING[c] = {label:'太阳火', el:'火'});
+'甲庚丙壬'.split('').forEach(c => LAI_WUXING[c] = {label:'太阴火', el:'火'});
+'乾坤艮巽'.split('').forEach(c => LAI_WUXING[c] = {label:'木', el:'木'});
+'乙辛丁癸'.split('').forEach(c => LAI_WUXING[c] = {label:'土', el:'土'});
+'辰戌丑未'.split('').forEach(c => LAI_WUXING[c] = {label:'金', el:'金'});
+'寅申巳亥'.split('').forEach(c => LAI_WUXING[c] = {label:'水', el:'水'});
+const WX_SHENG = {'木':'火','火':'土','土':'金','金':'水','水':'木'};
+const WX_KE = {'木':'土','土':'水','水':'火','火':'金','金':'木'};
+function xsWuXingOf(n){ const s = XIU_WUXING[n] || '火'; return {label:s, el:s.slice(-1)}; }
+function xsShengKe(wo, ke){
+  if (WX_KE[wo] === ke) return {rel:'我克', sand:'奴砂', ji:'吉'};
+  if (WX_KE[ke] === wo) return {rel:'克我', sand:'煞砂', ji:'凶'};
+  if (WX_SHENG[ke] === wo) return {rel:'生我', sand:'生砂', ji:'吉'};
+  if (WX_SHENG[wo] === ke) return {rel:'我生', sand:'泄砂', ji:'凶'};
+  return {rel:'同我', sand:'旺砂', ji:'吉'};
+}
 /* 用事 → 宜宿 / 忌宿（据《玉匣记》二十八宿值日吉凶歌逐条反查；歌中未言者不入列）
    v91 重要修正：
    ① 删去 kaiye（开市）——v90 把歌中「开门放水」误读为「开市」。按《协纪》体例，「开门放水」
@@ -8112,7 +8158,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v176 · 2026-12-24';
+const APP_VER = 'v177 · 2026-12-24';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
