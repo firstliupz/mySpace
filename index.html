@@ -38,6 +38,21 @@
     padding:10px 14px; display:flex; flex-direction:column; gap:8px;}
   .reason-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
   .reason-row-label{font-size:13px; font-weight:600; color:#4a5361; min-width:34px;}
+  .reason-year-box{position:relative; display:inline-flex; align-items:center;}
+  .reason-year-input{width:78px; padding:4px 24px 4px 8px; font-size:14px; font-weight:600; color:#1f2937;
+    text-align:center; border:1px solid var(--border); border-radius:8px; background:#f7f9fb; box-sizing:border-box;}
+  .reason-year-input:focus{outline:none; border-color:#2563eb; background:#fff;}
+  .reason-year-caret{position:absolute; right:1px; top:1px; bottom:1px; width:24px; padding:0;
+    border:none; border-left:1px solid var(--border); border-radius:0 7px 7px 0; background:#eef3fd;
+    color:#2563eb; font-size:11px; line-height:1; cursor:pointer;}
+  .reason-year-caret:active{background:#dbe7fb;}
+  .reason-year-menu{position:absolute; top:calc(100% + 4px); left:0; width:96px; max-height:216px; overflow-y:auto;
+    -webkit-overflow-scrolling:touch; background:#fff; border:1px solid var(--border); border-radius:8px;
+    box-shadow:0 6px 18px rgba(20,30,50,.16); z-index:40; padding:3px 0;}
+  .reason-year-opt{padding:7px 10px; font-size:14px; color:#334155; cursor:pointer; text-align:center;}
+  .reason-year-opt:hover, .reason-year-opt:active{background:#eef3fd;}
+  .reason-year-opt.on{color:#2563eb; font-weight:700; background:#f1f6ff;}
+  .reason-year-unit{font-size:13px; color:#4a5361;}
   .reason-btns{display:flex; gap:6px; flex-wrap:wrap;}
   .reason-btn-year{padding:5px 12px; font-size:13px; color:#334155; background:#f7f9fb;
     border:1px solid var(--border); border-radius:8px; cursor:pointer;}
@@ -601,6 +616,7 @@
       border-left:none; border-right:none; border-radius:0;}
     .reason-panel{padding:8px 10px; gap:6px;}
     .reason-btn-year{padding:6px 10px; font-size:13.5px;}
+    .reason-year-input{font-size:16px; width:86px; padding:5px 26px 5px 6px;}
     .reason-discs{grid-template-columns:1fr; gap:10px;}
     .reason-disc-head{padding:6px 10px;}
     .panel{width:auto; flex:1 1 auto;}
@@ -750,6 +766,14 @@
   </header>
   <main>
     <div class="reason-panel" id="reasonPanel" style="display:none;">
+      <div class="reason-row"><span class="reason-row-label">年份</span>
+        <span class="reason-year-box">
+          <input class="reason-year-input" id="reasonYear" type="text" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="基准年份">
+          <button class="reason-year-caret" id="reasonYearBtn" type="button" aria-label="选择年份">▾</button>
+          <div class="reason-year-menu" id="reasonYearMenu" style="display:none;"></div>
+        </span>
+        <span class="reason-year-unit">年</span>
+      </div>
       <div class="reason-row"><span class="reason-row-label">往前</span><span class="reason-btns" id="reasonPrev"></span></div>
       <div class="reason-row"><span class="reason-row-label">往后</span><span class="reason-btns" id="reasonNext"></span></div>
       <div class="reason-status" id="reasonStatus"></div>
@@ -1631,7 +1655,7 @@ function shanQiStatus(mtn, absDeg, star){          // 单山坐向线性质：�
 }
 function pairQiStatus(){                           // 坐向对整体判定（徽标 + 明细）
   const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
-  const P = buildZhaiPan(ganzhiYearOf(state.testMs).year, sitM, faceM);
+  const P = buildZhaiPan(yunBaseYear(), sitM, faceM);
   const fd = normalizeDeg(state.faceDeg), sd = normalizeDeg(fd + 180);
   const ss = shanQiStatus(sitM, sd, P.shanStar);
   const fs = shanQiStatus(faceM, fd, P.xiangStar);
@@ -1642,9 +1666,8 @@ function pairQiStatus(){                           // 坐向对整体判定（�
   return { tag, color, ss, fs, brief: '坐' + sitM + ss.label + '，向' + faceM + fs.label };
 }
 function buildTiPan(){                       // 起星替盘：任一侧起星且替星≠原星时，返回整盘数据；否则 null
-  const G = ganzhiYearOf(state.testMs);
   const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
-  const P0 = buildZhaiPan(G.year, sitM, faceM);
+  const P0 = buildZhaiPan(yunBaseYear(), sitM, faceM);
   const fd = normalizeDeg(state.faceDeg), sd = normalizeDeg(fd + 180);
   const sub = (m, deg, star) => {             // 单侧入中星是否起星 → {num 实际入中星, chg 盘面是否有变}
     const st = shanQiStatus(m, deg, star);
@@ -2760,8 +2783,14 @@ function ninePalacePalAt(sitIdx, row, col){
   return NP_ANG_PAL[((sitAng + NP_CELL_OFF[row][col]) % 360) / 45];
 }
 
+/* v173 推理冻结运盘：推理期间宅命盘（山/运/向三盘）恒以「时间输入」所属干支年为体，不随推理年/月改变；
+   仅年星、月星与年/月五黄三煞、戊己都天等随推理时刻重算。非推理时为 null。 */
+var REASON_YUN_YEAR = null;
+function yunBaseYear(){ return REASON_YUN_YEAR != null ? REASON_YUN_YEAR : ganzhiYearOf(state.testMs).year; }
+
 function drawNinePalace(){
   const G = ganzhiYearOf(state.testMs);
+  const BY = yunBaseYear();                                     // 运盘基准年：推理中冻结为「时间输入」所属年
   const CW = 100, CH = 76, GAP = 4;                             // 宫格宽×高（横长：左列山/运/向 + 右列年星/月星）
   const totalW = CW*3 + GAP*2, totalH = CH*3 + GAP*2;           // 308×236，四角 r≈194，仍收在神煞内环 202 之内
   const x0 = CX - totalW/2, y0 = CY - totalH/2;
@@ -2770,14 +2799,14 @@ function drawNinePalace(){
   if (state.nineMode !== 'ti') state.nineMode = 'zhai';
   if (state.nineMode === 'ti' && !tiPan) state.nineMode = 'zhai';   // 坐向改回无替时自动回退宅命盘
   const view = state.nineMode;                                 // 'zhai' 宅命盘(下卦)｜'ti' 替星盘
-  const P = (view === 'ti') ? tiPan : buildZhaiPan(G.year, sitM, faceM);
+  const P = (view === 'ti') ? tiPan : buildZhaiPan(BY, sitM, faceM);
   // 流年 / 流月九星（并入九宫右列；与主盘同源，随「时间输入」与推理盘快照同步重算）
   const yFive = yearWuhuang(G.year), yStar = buildNineStar(yFive);
   const mBranch = solarMonthBranch(state.testMs);
   const mFive = monthWuhuangFromBranch(mBranch, G.branch), mStar = buildNineStar(mFive);
 
   // 标题
-  const [ys, ye] = yuanRange(P.yun, G.year);
+  const [ys, ye] = yuanRange(P.yun, BY);
   txt(gMarkers, CX, y0-25,
     `${YUAN_NAME[P.yun]}（${ys}–${ye}）· ${sitM}山${faceM}向 · ${view === 'ti' ? '起星替盘' : '玄空宅命盘'}`,
     {'font-size':12.5, 'font-weight':700, fill:'#374151', 'text-anchor':'middle'});
@@ -3996,6 +4025,12 @@ function buildPanel(){
     rkRefreshDateBtns();
     updateTestResult();
     if (gMarkers) renderMarkers();     // 初始 buildPanel 阶段 gMarkers 尚未创建，跳过；运行期 change 时正常重绘
+    // v173：推理中改「时间输入」→ 运盘随之改以新时间输入为体并刷新全部推演盘
+    if (typeof reasonState !== 'undefined' && reasonState.active){
+      REASON_YUN_YEAR = ganzhiYearOf(state.testMs).year;
+      reasonCache = {};
+      reasonRefresh();
+    }
   }
   function setDate(ms){ state.testMs = ms; refreshAll(); }
   function bindDateInput(el){
@@ -5011,19 +5046,25 @@ function render(){
   renderResults();
   // v167：盘面状态变更 → 推理快照缓存失效；若正在推理，同步刷新多盘推演结果（含案例还原图片）
   if (typeof reasonCache !== 'undefined') reasonCache = {};
-  if (typeof reasonState !== 'undefined' && reasonState.active) reasonRefresh();
+  if (typeof reasonState !== 'undefined' && reasonState.active){
+    REASON_YUN_YEAR = ganzhiYearOf(state.testMs).year;   // v173：运盘（山/运/向）随「时间输入」为体并冻结
+    reasonRefresh();
+  }
 }
 
-/* ===== v167 推理：多年 / 逐月推演盘 =====
-   以「时间输入」所属干支年（立春界）为基准 Y：
-   往前 N 年 → Y, Y-1, …, Y-N（共 N+1 份）；往后 N 年 → Y, Y+1, …, Y+N（共 N+1 份）。
+/* ===== v167 推理：多年 / 逐月推演盘（v173 改口径）=====
+   v173 口径：
+   ① 体：以「时间输入」排盘为体，推理期间宅命盘（山星/运星/向星三盘与元运）恒定不变（REASON_YUN_YEAR 冻结）；
+      随推理年/月改变的只有年星、月星，以及年/月五黄、三煞、戊己都天等流年流月神煞。
+   ② 基准：默认取系统实际年份（new Date().getFullYear()），面板年份输入框可编辑（含候选下拉）更改；
+      往前 N 年 → Y, Y-1, …, Y-N（共 N+1 份）；往后 N 年 → Y, Y+1, …, Y+N（共 N+1 份）。
    每份年盘按该年正月（寅月，节气月建）起推；点「按月展开」再按该年十二节气月各出一份推演盘。
-   所有与时间相关的推算要素（戊己都天、年/月三煞五黄、九宫飞星/宅命盘、元运）均复用主盘引擎，
-   仅临时覆写 state.testMs 生成快照；已还原到盘面的案例图片随每次快照一并带上。 */
+   所有与时间相关的推算要素均复用主盘引擎，仅临时覆写 state.testMs 生成快照；
+   已还原到盘面的案例图片随每次快照一并带上。 */
 const REASON_JIE = ['立春','惊蛰','清明','立夏','芒种','小暑','立秋','白露','寒露','立冬','大雪','小寒'];
 const REASON_MONTH_NUM = ['正','二','三','四','五','六','七','八','九','十','冬','腊'];
 const REASON_MONTH_BRANCH = ['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'];
-const reasonState = { active:false, dir:'', count:0, years:[], expanded:{} };
+const reasonState = { active:false, dir:'', count:0, baseYear:0, years:[], expanded:{} };
 let reasonCache = {};
 
 function reasonMonthMs(Y, k){
@@ -5031,7 +5072,16 @@ function reasonMonthMs(Y, k){
   const jy = (k === 11) ? Y + 1 : Y;
   return rkTermMs(jy, REASON_JIE[k]) + 86400000;
 }
-function reasonBaseYear(){ return ganzhiYearOf(state.testMs).year; }
+function reasonNowYear(){ return new Date().getFullYear(); }   // 系统实际年份
+function reasonBaseYear(){                                      // 基准年份＝面板年份输入（非法时回落系统当前年）
+  const inp = document.getElementById('reasonYear');
+  const v = inp ? parseInt(inp.value, 10) : NaN;
+  return (Number.isFinite(v) && v >= 1900 && v <= 2100) ? v : reasonNowYear();
+}
+function reasonSyncInput(){
+  const inp = document.getElementById('reasonYear');
+  if (inp && document.activeElement !== inp) inp.value = String(reasonState.baseYear || reasonNowYear());
+}
 function reasonSnap(Y, k){
   const key = Y + '-' + k;
   if (reasonCache[key]) return reasonCache[key];
@@ -5041,14 +5091,15 @@ function reasonSnap(Y, k){
     ROT = (((360 - state.faceDeg) % 360 + 360) % 360);
     svg.innerHTML = '';
     buildStatic();       // 末尾 renderCasePhotos() 将已还原的案例图片一并绘入
-    renderMarkers();     // 含全部规则标记与中央九宫飞星/宅命盘
+    renderMarkers();     // 含全部规则标记与中央九宫飞星/宅命盘（运盘已冻结，年星/月星随该快照重算）
     return (reasonCache[key] = svg.innerHTML);
   } finally {
     state.testMs = saved;
   }
 }
 function reasonDiscHtml(Y, k, isYear){
-  const title = isYear ? `${Y}年` : `${Y}年 ${REASON_MONTH_NUM[k]}月（${REASON_MONTH_BRANCH[k]}月）`;
+  const gz = ganzhiYearOf(reasonMonthMs(Y, 0)).gz;   // v175：盘头标注该年干支，如「2026年（丙午）」
+  const title = isYear ? `${Y}年（${gz}）` : `${Y}年（${gz}） ${REASON_MONTH_NUM[k]}月（${REASON_MONTH_BRANCH[k]}月）`;
   const head = isYear
     ? `<span class="reason-disc-title">${title}</span>` +
       `<button class="reason-exp-btn${reasonState.expanded[Y] ? ' on' : ''}" type="button" data-year="${Y}">${reasonState.expanded[Y] ? '收起月份' : '按月展开'}</button>`
@@ -5078,8 +5129,11 @@ function reasonOpen(dir, count){
   const Y = reasonBaseYear(), years = [];
   for (let i = 0; i <= count; i++) years.push(dir === 'prev' ? Y - i : Y + i);
   reasonState.active = true; reasonState.dir = dir; reasonState.count = count;
+  reasonState.baseYear = Y;
   reasonState.years = years; reasonState.expanded = {};
   reasonCache = {};
+  if (REASON_YUN_YEAR == null) REASON_YUN_YEAR = ganzhiYearOf(state.testMs).year;   // 运盘以「时间输入」为体
+  reasonSyncInput();
   const panel = document.getElementById('reasonPanel');
   if (panel) panel.style.display = '';
   const btn = document.getElementById('btnReason');
@@ -5088,13 +5142,14 @@ function reasonOpen(dir, count){
     b.classList.toggle('on', b.dataset.dir === dir && +b.dataset.count === count));
   const G = ganzhiYearOf(reasonMonthMs(Y, 0));
   const st = document.getElementById('reasonStatus');
-  if (st) st.textContent = `基准 ${Y}年（${G.gz}，立春界）· 年盘即正月（寅月）· 按月展开补二月至腊月 · 坐${MOUNTAINS[state.sit]}山 向${MOUNTAINS[opposite(state.sit)]}山`;
+  if (st) st.textContent = `基准 ${Y}年（${G.gz}，立春界）· 年盘即正月（寅月）· 按月展开补二月至腊月 · 运盘固定依时间输入（${REASON_YUN_YEAR}年）· 坐${MOUNTAINS[state.sit]}山 向${MOUNTAINS[opposite(state.sit)]}山`;
   reasonRefresh();
 }
 function reasonClose(){
   reasonState.active = false; reasonState.dir = ''; reasonState.count = 0;
   reasonState.years = []; reasonState.expanded = {};
   reasonCache = {};
+  REASON_YUN_YEAR = null;     // 退出推理：解除运盘冻结
   const panel = document.getElementById('reasonPanel'), wrap = document.getElementById('reasonDiscs'),
         card = document.getElementById('compassCard'), btn = document.getElementById('btnReason');
   if (panel) panel.style.display = 'none';
@@ -5109,6 +5164,8 @@ function reasonClose(){
 (function initReason(){
   const btn = document.getElementById('btnReason'), panel = document.getElementById('reasonPanel'),
         prev = document.getElementById('reasonPrev'), next = document.getElementById('reasonNext'),
+        yearInp = document.getElementById('reasonYear'), yearBtn = document.getElementById('reasonYearBtn'),
+        yearMenu = document.getElementById('reasonYearMenu'),
         wrap = document.getElementById('reasonDiscs');
   if (!btn || !panel || !prev || !next || !wrap) return;
   [2,3,4,5,10].forEach(n => {
@@ -5119,11 +5176,57 @@ function reasonClose(){
       host.appendChild(b);
     });
   });
+  // 年份：可编辑输入框 + 自绘下拉列表（原生 <datalist> 在 iOS Safari/微信内不弹出，改用真实下拉层）
+  const Y_MIN = 1900, Y_MAX = 2100;
+  const applyYear = () => {
+    let v = parseInt(String(yearInp.value).replace(/[^\d]/g, ''), 10);
+    if (!Number.isFinite(v)) v = reasonState.baseYear || reasonNowYear();
+    v = Math.min(Y_MAX, Math.max(Y_MIN, v));
+    yearInp.value = String(v);
+    if (reasonState.active && reasonState.dir && reasonState.count){
+      reasonOpen(reasonState.dir, reasonState.count);      // 已选年数 → 按新基准年即时重排
+    } else {
+      reasonState.baseYear = v;
+    }
+  };
+  const closeYearMenu = () => { if (yearMenu) yearMenu.style.display = 'none'; };
+  if (yearInp && yearBtn && yearMenu){
+    yearInp.value = String(reasonNowYear());
+    yearInp.addEventListener('change', () => { closeYearMenu(); applyYear(); });
+    yearInp.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); yearInp.blur(); } });
+    yearBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (yearMenu.style.display !== 'none'){ closeYearMenu(); return; }
+      const cur = parseInt(yearInp.value, 10) || reasonNowYear();
+      let html = '';
+      for (let y = Y_MIN; y <= Y_MAX; y++) html += `<div class="reason-year-opt${y === cur ? ' on' : ''}" data-year="${y}">${y}</div>`;
+      yearMenu.innerHTML = html;
+      yearMenu.style.display = '';
+      const sel = yearMenu.querySelector('.reason-year-opt.on');
+      if (sel) yearMenu.scrollTop = Math.max(0, sel.offsetTop - yearMenu.clientHeight / 2 + sel.offsetHeight / 2);
+    });
+    yearMenu.addEventListener('click', e => {
+      const o = e.target.closest('.reason-year-opt');
+      if (!o) return;
+      yearInp.value = o.dataset.year;
+      closeYearMenu();
+      applyYear();
+    });
+    document.addEventListener('click', e => {
+      if (yearMenu.style.display === 'none') return;
+      if (e.target === yearBtn || yearBtn.contains(e.target)) return;
+      closeYearMenu();
+    });
+  }
   btn.addEventListener('click', () => {
     if (reasonState.active){ reasonClose(); return; }
     panel.style.display = '';
     btn.classList.add('on'); btn.textContent = '退出推理';
     reasonState.active = true;
+    reasonState.dir = ''; reasonState.count = 0; reasonState.years = []; reasonState.expanded = {};
+    reasonState.baseYear = reasonNowYear();                  // 每次开启默认以系统实际年份为参考
+    reasonSyncInput();
+    REASON_YUN_YEAR = ganzhiYearOf(state.testMs).year;        // 运盘以「时间输入」为体并冻结
     const st = document.getElementById('reasonStatus');
     if (st) st.textContent = '';
   });
@@ -7998,7 +8101,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v172 · 2026-12-23';
+const APP_VER = 'v175 · 2026-12-24';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
