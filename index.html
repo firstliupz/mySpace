@@ -34,6 +34,8 @@
   .reason-btn{padding:5px 14px; font-size:13.5px; font-weight:600; color:#fff; background:#2563eb;
     border:1px solid #2563eb; border-radius:999px; cursor:pointer; line-height:1.5;}
   .reason-btn.on{background:#1e40af;}
+  .aux-btn{color:#4338ca; background:#fff; border-color:#c7d2fe;}
+  .aux-btn.on{background:#4f46e5; border-color:#4f46e5; color:#fff;}
   .reason-panel{background:var(--card); border:1px solid var(--border); border-radius:12px;
     padding:10px 14px; display:flex; flex-direction:column; gap:8px;}
   .reason-row{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
@@ -763,6 +765,7 @@
   <header>
     <h1>峦头无假 理气无真</h1>
     <button class="reason-btn" id="btnReason" type="button">推理</button>
+    <button class="reason-btn aux-btn" id="btnAuxLine" type="button">辅助线</button>
     <span class="sub" id="sitSummary"></span>
     <span class="ver-tag" id="verTagCompass"></span>
   </header>
@@ -781,7 +784,7 @@
       <div class="reason-status" id="reasonStatus"></div>
     </div>
     <section class="compass-card" id="compassCard">
-      <!-- viewBox 收紧至实际内容边界（含盘顶/盘底「X向」「坐·X山」标签的字形外扩），等效放大约 5.5% -->
+      <!-- viewBox 收紧至实际内容边界（含外围先天八卦标记与案例还原图标的字形外扩），等效放大约 5.5% -->
       <svg id="compass" viewBox="22 22 956 956" xmlns="http://www.w3.org/2000/svg"></svg>
     </section>
     <div class="reason-discs" id="reasonDiscs" style="display:none;"></div>
@@ -1177,6 +1180,12 @@ const PALACE_MEMBERS = {'坎':['壬','子','癸'],'艮':['丑','艮','寅'],'震
   '巽':['辰','巽','巳'],'离':['丙','午','丁'],'坤':['未','坤','申'],
   '兑':['庚','酉','辛'],'乾':['戌','乾','亥']};
 const TRIGRAMS = {'坎':'☵','艮':'☶','震':'☳','巽':'☴','离':'☲','坤':'☷','兑':'☱','乾':'☰'};
+// 先天八卦（伏羲）正向图（v179 订正）：上乾下坤、左离右坎、左上兑、右上巽、左下震、右下艮。
+// 采用屏幕固定方位（0°=正上、顺时针），恒不随盘面旋转（以 pointFixed 绘制，不叠加 ROT/RING_SHIFT）。
+const XTG_PALACE = [
+  {a:0,   p:'乾'}, {a:45,  p:'巽'}, {a:90,  p:'坎'}, {a:135, p:'艮'},
+  {a:180, p:'坤'}, {a:225, p:'震'}, {a:270, p:'离'}, {a:315, p:'兑'}
+];
 const ZODIAC = {'辰':'龙','卯':'兔','申':'猴','酉':'鸡','午':'马','巳':'蛇','寅':'虎','亥':'猪'};
 
 /* ===== 一百二十分金（地盘正针分金） =====
@@ -1252,6 +1261,12 @@ function ruleRingShift(r){
 }
 function point(a, r){
   const t = (a + ROT + RING_SHIFT) * Math.PI / 180;
+  return [CX + r * Math.sin(t), CY - r * Math.cos(t)];
+}
+// 固定屏幕方位坐标（v179 先天八卦辅助线专用）：0°=正上、顺时针，不叠加 ROT / RING_SHIFT，
+// 故辅助线及其卦位标记永远保持正向（上乾下坤），不随坐向或盘面旋转而转动。
+function pointFixed(a, r){
+  const t = a * Math.PI / 180;
   return [CX + r * Math.sin(t), CY - r * Math.cos(t)];
 }
 function sectorPath(a1, a2, r1, r2){
@@ -2320,7 +2335,9 @@ const state = { sit: 0, faceDeg: 180, rules: {}, testMs: Date.now(), nineMode: '
   laiDeg: undefined,   // 来龙入首方位（排龙诀·地母翻卦掌用，24山粒度，0-360°，0=正北顺时针）：测量度数归山后作排盘基准，未测（undefined）则回退坐山
   shuikouDeg: undefined, shuikouDev: 7.5, shuikouDevOn: true, diskRotate: false,
   xiaoShaDeg: undefined, xiaoShaDev: -7.5, xiaoShaDevOn: true, xiaoSha: undefined,
-  naShuiMeasureDeg: undefined, naShuiMeasureDev: 7.5, naShuiMeasureDevOn: true, naShuiMeasure: undefined };  // 纳水测量（辅星水法/向上起长生/向上起顺长生/纳甲水法）：仅显示、不参与排盘；默认偏转 +7.5°（天盘缝针），与走口 shuikouDev 及纳水旋转开关 diskRotate 完全独立
+  naShuiMeasureDeg: undefined, naShuiMeasureDev: 7.5, naShuiMeasureDevOn: true, naShuiMeasure: undefined,
+  auxLine: false };  // v178 先天八卦辅助线开关（纯显示，不参与排盘）
+  // 纳水测量（辅星水法/向上起长生/向上起顺长生/纳甲水法）：仅显示、不参与排盘；默认偏转 +7.5°（天盘缝针），与走口 shuikouDev 及纳水旋转开关 diskRotate 完全独立
   // xiaoShaDeg：消砂实测方位度数（0-360°，0=正北顺时针）；xiaoShaDev：偏转参数（默认 -7.5，对应人盘中针，与走口 +7.5 天盘缝针相反）；xiaoSha：由实测度数 + 偏转重算得到的二十四山索引（仅显示、不参与排盘）
   // chuanDeg：来龙入首方位（0-360°，0=正北顺时针），用于「穿山七十二龙」起例（72龙粒度）；未输入则为 undefined（提示输入）
   // shuikou：水口位置（24山索引），用于「水口起长生 / 水口起长生（古）」起长生；**默认＝未指定（undefined）**，需用户在纳水选中对应法时于内联「走口（水口）」下拉指定；不再随坐向变动自动取朝向
@@ -2344,12 +2361,13 @@ const MODULES = [
 
 /* ================= 静态盘面 ================= */
 const svg = document.getElementById('compass');
-let gBase, gMarkers, gHit, gCasePhotos;
+let gBase, gMarkers, gAux, gHit, gCasePhotos;
 
 function buildStatic(){
   RING_SHIFT = 0;                     // 静态盘面（二十四山、刻度环等）恒按地盘正针绘制
   gBase = el('g', {}, svg);
   gMarkers = el('g', {}, svg);
+  gAux = el('g', {id:'gAuxLine'}, svg);             // v178 先天八卦辅助线独立层（规则标记之上、点击热区之下）
   gHit = el('g', {}, svg);
   gCasePhotos = el('g', {id:'gCasePhotos'}, svg);   // 刻度环外独立图片层（案例还原）
 
@@ -2494,6 +2512,31 @@ function buildStatic(){
     p.addEventListener('click', () => { state.sit = i; state.faceDeg = opposite(i) * 15; render(); });
   });
   renderCasePhotos();   // 重建盘面时恢复已还原的案例图片（刻度环外独立层）
+  drawAuxLine(gAux);    // v178 先天八卦 8 等分辅助线（开启时绘于独立层）
+}
+
+/* ===== v178 先天八卦辅助线（v179 订正为固定正向） =====
+   先天八卦（伏羲）正向图：上乾下坤、左离右坎、左上兑、右上巽、左下震、右下艮。
+   八等分界线 22.5°+k×45°；线起自神煞内环外缘 204（不压中央九宫盘），止于 448（最外盘底 440 之外一点点）。
+   v179：全部改用 pointFixed（不叠加 ROT / RING_SHIFT），故辅助线与卦位标记永远保持正向（乾恒上、坤恒下），
+   不随坐向置顶、实地排盘三盘偏移或盘面旋转开关而转动。
+   v180：外围坐向文字移除，八卦标记全部摆正于 0°、45°…315° 宫位中心（r=458），不再切向避让。 */
+function drawAuxLine(parent){
+  if (!state.auxLine || !parent) return;
+  RING_SHIFT = 0;
+  for (let k = 0; k < 8; k++){
+    const a = k * 45 + 22.5;
+    const [x1,y1] = pointFixed(a, 204), [x2,y2] = pointFixed(a, 448);
+    el('line', {x1,y1,x2,y2, stroke:'#4f46e5', 'stroke-width':1.6,
+      'stroke-dasharray':'7 5', opacity:0.9, class:'xtg-aux-line'}, parent);
+  }
+  // v180：外围坐向文字已移除，八卦标记全部摆正在各自宫位中心（r=458，乾 0°正上、坤 180°正下）
+  XTG_PALACE.forEach(o => {
+    const [x,y] = pointFixed(o.a, 458);
+    txt(parent, x, y, TRIGRAMS[o.p] + o.p, {'font-size':13, 'font-weight':700, fill:'#4338ca',
+      class:'xtg-aux-label', stroke:'#ffffff', 'stroke-width':3, 'paint-order':'stroke',
+      'font-family':'"PingFang SC","Microsoft YaHei",sans-serif'});
+  });
 }
 
 /* ---------- 案例素材图片还原到盘面最外层（刻度环 440 之外独立层） ---------- */
@@ -2908,8 +2951,8 @@ function renderMarkers(){
     fill:'rgba(37,99,235,.14)', stroke:'#2563eb', 'stroke-width':2}, gMarkers);
   el('path', {d: sectorPath(fd-7.5, fd+7.5, 250, 350),
     fill:'rgba(22,163,74,.13)', stroke:'#16a34a', 'stroke-width':2}, gMarkers);
-  radialLabel(sd, 455, [`坐 · ${sitM}山`], '#2563eb', 17);
-  radialLabel(fd, 455, [`${faceM}向`], '#16a34a', 17);   // 盘顶正向：直接显示「X向」（如子山午向 → 午向）
+  // v180：移除盘顶「X向」与盘底「坐·X山」外围文字标记（坐向扇面与中央九宫盘内的坐/向标注保留），
+  // 以便先天八卦辅助线的「☰乾」「☷坤」卦标摆正在正上/正下宫位中心。
 
   // 一百二十分金：盘面不画标记线，仅顶部 #fenjinBar 提示条显示判定结果
 
@@ -3143,6 +3186,9 @@ function resetTianxingState(){
   state.sit = 0;                 // 坐山：子山
   state.faceDeg = 180;           // 朝向：午向（子山午向，180°）
   state.field = false;           // 实地排盘（人盘/天盘偏移）默认关
+  state.auxLine = false;         // v178 先天八卦辅助线默认关
+  const auxBtn = document.getElementById('btnAuxLine');
+  if (auxBtn) auxBtn.classList.remove('on');
   state.shuikou = undefined;     // 纳水·走口（水口）位置
   state.chuanDeg = undefined;    // 格龙·来龙入首（穿山七十二龙）
   state.laiDeg = undefined;      // 格龙·来龙入首（排龙诀/地母翻卦掌，24山粒度）
@@ -5272,6 +5318,18 @@ function reasonClose(){
     }
     const pin = e.target.closest('.case-photo-pin');
     if (pin && casePhotoOverlay){ e.stopPropagation(); showCasePhotoViewer(casePhotoOverlay, +pin.dataset.idx); }
+  });
+})();
+
+/* ===== v178 辅助线按钮：先天八卦 8 等分开关（纯显示，不参与排盘） ===== */
+(function initAuxLine(){
+  const btn = document.getElementById('btnAuxLine');
+  if (!btn) return;
+  btn.classList.toggle('on', !!state.auxLine);
+  btn.addEventListener('click', () => {
+    state.auxLine = !state.auxLine;
+    btn.classList.toggle('on', state.auxLine);
+    render();   // 整盘重建：主盘与推理快照同步（render 清空 reasonCache）
   });
 })();
 
@@ -8158,7 +8216,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v177 · 2026-12-24';
+const APP_VER = 'v180 · 2026-12-25';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
