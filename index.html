@@ -364,6 +364,8 @@
   .chuan-input .at-select{flex:0 0 auto; min-width:0; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .chuan-input .at-select#selChuanMountain{flex:0 0 auto; min-width:0; max-width:80px;}
   .chuan-input .at-select#selChuanDragon{flex:0 0 auto; min-width:0; max-width:96px;}
+  .chuan-input .at-select#selToudiGroup{flex:0 0 auto; min-width:0; max-width:104px;}
+  .chuan-input .at-select#selToudiDragon{flex:0 0 auto; min-width:0; max-width:112px;}
   .chuan-input .at-select#selShuikouInline{flex:0 0 auto; min-width:0; max-width:88px;}   /* 走口行：下拉收窄，配合单行不溢出 */
   .chuan-input .at-select#selFaceMeasure{flex:0 0 auto; min-width:0; max-width:130px;}
   .chuan-input .chuan-ctl.sk-row{overflow:visible; gap:4px;}   /* 走口行：整行自然放下，不用横向滚动条；间距收紧 */
@@ -866,7 +868,7 @@
     宅体与二十四山带之间设<b>双层内环</b>（等宽各 24）——外圈（226～250）标「戊己都天」、内圈（202～226）标「五黄三煞」（随当年干支与月建变动，纯本地离线推算）；
     <b>中心为九宫飞星盘</b>（随坐山旋转：<b>坐山宫恒在下方、向首宫恒在上方</b>，背坐面朝；其余宫按罗盘方位顺次环布，坐乾巽艮坤四维山时宫位呈菱形分布，如坐乾宫底行为「坎·乾·兑」、上中为巽）：年星盘五黄按"2022年中宫起、洛书九宫逐年顺飞"定位（如2026丙午年落正南离宫），余星按洛书顺飞，并据星曜<b>吉凶着色</b>；
     <b>坐山水法 / 水口起长生</b>（最外环，可分别开关）：坐山水法用<b>实线</b>、水口起长生用<b>虚线</b>——按吉论，来水取<b>长生</b>（生方·宜来）、去水取<b>墓库</b>（水口·宜去）；水口起长生为<b>水口定局（乙辛丁癸四大局，原称水口四大局）</b>，局与长生由上方「<b>水口位置</b>」下拉决定——丁未·坤申·庚酉为木局（长生亥）、辛戌·乾亥·壬子为火局（长生寅）、癸丑·艮寅·甲卯为金局（长生巳）、乙辰·巽巳·丙午为水局（长生申），顺时针起长生；默认未指定，需先指定走口。于最外环以「来→去」环状箭头示水流向；山名带同步高亮来去吉方（长生、帝旺、墓、绝）。
-    <b>三吉六秀</b>（亮绿色环，可开关）：天星贵山（赖公《催官篇》本义），固定不随坐山变——三吉：亥、卯(震)、庚；六秀：艮、丙、酉(兑)、丁、巽、辛。三合模块标于亮绿环（350~400，三吉深绿、六秀浅绿，均为单山）；天星模块标于<b>地母翻卦掌同一环</b>（350~386），二者互斥二择一。
+    <b>三吉六秀</b>（亮绿色环，可开关）：天星贵山（赖公《催官篇》本义），固定不随坐山变——三吉：亥、卯(震)、庚；六秀：艮、丙、酉(兑)、丁、巽、辛。三合模块标于亮绿环（350~400，三吉深绿、六秀浅绿，均为单山）；天星模块标于<b>翻卦掌同一环</b>（350~386），二者互斥二择一。
     本页为典籍口诀之速查与可视化，非堪舆实操建议。
   </footer>
 </div>
@@ -899,6 +901,20 @@
   </div>
 </div>
 
+<!-- 实时获取乘气线（透地六十龙·指南针） -->
+<div class="compass-overlay hidden" id="toudiCompassOverlay">
+  <div class="compass-panel">
+    <h3>实时获取乘气线</h3>
+    <p class="cp-hint" id="toudiCpHint">请将手机屏幕朝上放平，机身指向穴后八尺入首乘气方向</p>
+    <div class="cp-big" id="toudiCpDeg">--°</div>
+    <div class="cp-sub" id="toudiCpSub">等待传感器数据…</div>
+    <div class="cp-actions">
+      <button type="button" id="toudiCpCancel" class="at-btn">取消</button>
+      <button type="button" id="toudiCpConfirm" class="at-btn cp-ok">确认</button>
+    </div>
+  </div>
+</div>
+
 <!-- 实时获取走口（水口起长生·指南针） -->
 <div class="compass-overlay hidden" id="shuikouCompassOverlay">
   <div class="compass-panel">
@@ -927,7 +943,7 @@
   </div>
 </div>
 
-<!-- 实时获取来龙（排龙诀·地母翻卦掌·指南针） -->
+<!-- 实时获取来龙（排龙诀·翻卦掌·指南针） -->
 <div class="compass-overlay hidden" id="laiCompassOverlay">
   <div class="compass-panel">
     <h3>实时获取来龙</h3>
@@ -1239,7 +1255,7 @@ function degRange(i){
    随坐山变化，render() 时更新；所有 point() 自动叠加，盘体转位而文字保持正立。 */
 let ROT = 180;   // 默认坐子山：朝向 180°（正南）置顶、坐山 0°（正北）置底；render() 时按 state.faceDeg 以 1° 精度更新
 /* 三盘偏角（「实地排盘」开启时启用）：地盘正针为基准不动，
-   人盘中针（地母翻卦掌·三吉六秀）逆旋 7.5°（向左），天盘缝针（各水法：坐山水法·水口起长生·向上起长生（顺逆）·向上正五行起长生（顺逆）·辅星水法·纳甲水法）顺旋 7.5°（向右）。
+   人盘中针（翻卦掌·三吉六秀）逆旋 7.5°（向左），天盘缝针（各水法：坐山水法·水口起长生·向上起长生（顺逆）·向上正五行起长生（顺逆）·辅星水法·纳甲水法）顺旋 7.5°（向右）。
    仅在该规则绘制期间置位，绘毕即归零，故地盘二十四山、刻度环、坐向扇面等恒不受影响。 */
 let RING_SHIFT = 0;
 const RING_LAYER = {                       // 规则 → 所属盘层（未列者属地盘正针，偏移 0）
@@ -1523,9 +1539,10 @@ const CHANGSHENG_COLOR = ['#16a34a','#64748b','#64748b','#64748b','#16a34a','#64
                           '#dc2626','#dc2626','#0284c7','#0284c7','#64748b','#64748b'];
 
 /* ===== 穿山七十二龙（七十二龙／穿山虎） =====
-   甲子起壬（地盘正针）：壬山三龙＝甲子·乙丑·丙寅；空亡（大空亡）落在十二地支正针中心（每地支中 5°），故八干四维山各三龙皆甲子、十二地支山各两甲子夹一空亡。
+   甲子起地盘正针壬末（壬山近子山一格 347.5–352.5°）顺时针，每龙 5°，共 72 格（详见下方 1556 行起例注释）。
+   八干四维正中 12 格＝大空亡（无干支所管）；十二地支正中 12 格＝龟甲空亡（戊子…己亥）。
    阳/阴：甲丙戊庚壬为阳、乙丁己辛癸为阴；戊寄阳火（丙）、己寄阴火（丁）→ 戊/己一律按火论（长生在寅）。
-   十二长生：以来龙入首所在龙之甲子定五行（戊/己→火，余取纳音五行），阳顺阴逆布十二长生（长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养），落于十二地支宫（每宫 30°，含该地支双山）。 */
+   十二长生：以来龙入首所在龙之甲子定五行（戊/己→火，余取纳音五行），阳顺阴逆布十二长生（长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养）于十二双山宫（每宫 30°，居中只标一个长生名）。 */
 const CS_STEMS = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
 const CS_BRANCHES = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
 const CS_JIAZI = (() => { const s = []; for (let i=0;i<60;i++) s.push(CS_STEMS[i%10] + CS_BRANCHES[i%12]); return s; })();  // 甲子…癸亥
@@ -1588,6 +1605,40 @@ const CHUANSHAN_DRAGONS = (() => {
 function chuanDragonOfDeg(deg){ return CHUANSHAN_DRAGONS[chuanSlotOfDeg(deg)]; }
 function chuanDragonCenter(j){ return (CS_START + 5 * j + 2.5) % 360; }  // 龙格中心度（每格 5°）
 function chuanSlotsOfMountain(mi){ const b = ((((mi - 23) % 24) + 24) % 24) * 3; return [b, b + 1, b + 2]; }   // 二十四山 → 其下三龙格
+
+/* ===== 透地六十龙（天纪／平分六十龙·v182）=====
+   《罗经透解》第十三层：「盖平分六十龙透地，名曰天纪，起甲子于正针壬初，属坎，后天之坎即系先天之坤，坤为地，此乃谓之透地。」
+   《罗经易解》第七：「透地六十龙……原置缝针下；自慎庵氏『解定』始，起甲子于地盘正针壬初。」
+   甲子起地盘正针壬初 337.5°，顺时针每龙 6°，六十龙共 360°；按十二双山组（每组 30°）各排五子气，
+   阳支组甲丙戊庚壬、阴支组乙丁己辛癸，同地支配五干（故每组恰分属甲子、丙子、戊子、庚子、壬子五旬）：
+   第 1、5 位「三七／七三」＝差错空亡（甲子·壬子二旬 24 位）；第 2、4 位「正」＝珠宝（丙子·庚子二旬 24 位）；
+   第 3 位「五」＝火坑煞曜（戊子旬 12 位，居两山正缝）。与穿山七十二龙同属地盘正针，不随三盘错开 7.5°。
+   穿山格过峡远脉来龙，透地审穴后八尺入穴乘气——「先识穿山虎，方行透地龙」，两盘下针处不同，不可互套刻度。 */
+const TD_START = 337.5, TD_STEP = 6;
+function tdSlotOfDeg(deg){
+  const d = ((deg % 360) + 360) % 360;
+  return Math.floor((((d - TD_START + 360) % 360) + 1e-6) / TD_STEP) % 60;
+}
+const TD_MARK = ['三七','正','五','正','七三'];
+const TD_KIND = ['差错空亡','珠宝','火坑','珠宝','差错空亡'];
+const TD_WUQI = ['冷气脉·孤','正气脉·旺','败气脉·煞','旺气脉·相','退气脉·虚'];
+const TOUDI_DRAGONS = (() => {
+  const YANG_BRANCH = new Set(['子','寅','辰','午','申','戌']);
+  const arr = new Array(60);
+  for (let j = 0; j < 60; j++){
+    const g = SS_GROUPS[Math.floor(j / 5)], p = j % 5, dz = g.dz;
+    const stem = (YANG_BRANCH.has(dz) ? ['甲','丙','戊','庚','壬'] : ['乙','丁','己','辛','癸'])[p];
+    const jz = stem + dz, s = (TD_START + TD_STEP * j) % 360;
+    arr[j] = { idx:j, gi:g.g, group:g.name, p, jiazi:jz, s, e:(s + TD_STEP) % 360,
+      mark:TD_MARK[p], kind:TD_KIND[p], wuqi:TD_WUQI[p],
+      wx:CS_NAYIN[jz], el:CS_ELEMENT(jz), yang:CS_IS_YANG(jz),
+      slotName: (p === 2) ? (g.members[0] + g.members[1] + '缝') : (p < 2 ? g.members[0] : g.members[1]) };
+  }
+  return arr;
+})();
+function tdDragonOfDeg(deg){ return TOUDI_DRAGONS[tdSlotOfDeg(deg)]; }
+function tdDragonCenter(j){ return (TD_START + TD_STEP * j + TD_STEP / 2) % 360; }
+function tdSlotsOfGroup(gi){ const b = gi * 5; return [b, b + 1, b + 2, b + 3, b + 4]; }
 
 /* ===== 年九宫飞星（中心区显示） =====
    以「年五黄所落宫」为锚；其余八星依洛书顺飞顺序排布，
@@ -2100,11 +2151,11 @@ const LIUXIU_STD = ['艮', '丙', '酉', '丁', '巽', '辛']; // 六秀：艮�
 
 Rules.register({
   id: 'sanjiliuxiu', name: '三吉六秀', type: '天星贵山', color: '#16a34a', mods: ['sanhe','tianxing'],
-  labelR: 398, verse: '天星贵山（赖公《催官篇》本义）：三吉亥·卯(震)·庚，六秀艮·丙·酉(兑)·丁·巽·辛，固定不随坐山变。天星模块中与地母翻卦掌同环（350~386），二择一互斥。',
+  labelR: 398, verse: '天星贵山（赖公《催官篇》本义）：三吉亥·卯(震)·庚，六秀艮·丙·酉(兑)·丁·巽·辛，固定不随坐山变。天星模块中与翻卦掌同环（350~386），二择一互斥。',
   evaluate(ctx){
     const note = `三吉六秀为<b>天星贵山</b>（赖公《催官篇》本义），<b>固定不随坐山变</b>：` +
       `三吉 —— <b>亥、卯(震)、庚</b>；六秀 —— <b>艮、丙、酉(兑)、丁、巽、辛</b>。` +
-      `三合模块以亮绿色环标出（350~400，三吉深绿、六秀浅绿）；天星模块标于<b>地母翻卦掌同一环</b>（350~386），二者互斥二择一。`;
+      `三合模块以亮绿色环标出（350~400，三吉深绿、六秀浅绿）；天星模块标于<b>翻卦掌同一环</b>（350~386），二者互斥二择一。`;
     if (curMod() === 'tianxing') return [];        // 天星模块已移除格龙环三吉六秀（v116 迁移至消砂文字判定）；v118 起不再于 350~386 环渲染，避免与翻卦/排龙同环叠字
     const out = [];
     SANJI_STD.forEach(m => {                             // 三吉：单山（深绿）
@@ -2167,8 +2218,8 @@ function najiaPalaceOf(m){                    // 二十四山 → 纳甲卦宫
 // （旧纳甲九星规则已移除：阴阳改为盘面固定标记，见 buildStatic；纳甲水法现由 fuxing 规则按洛书数固定取星承担）
 
 Rules.register({
-  id: 'tianfu', name: '地母翻卦掌（坐山）', type: '坐山论', color: '#2563eb', mods: ['tianxing'],
-  verse: '地母翻卦掌（坐山翻卦）：以坐山所纳之卦为本宫起辅弼（坐子即坎起辅），按「上、中、下、中、上、中、下、中」逐爻翻变，配九星辅、贪、巨、禄、文、廉、武、破。用于格龙、消砂。',
+  id: 'tianfu', name: '翻卦掌（坐山）', type: '坐山论', color: '#2563eb', mods: ['tianxing'],
+  verse: '翻卦掌（坐山翻卦）：以坐山所纳之卦为本宫起辅弼（坐子即坎起辅），按「上、中、下、中、上、中、下、中」逐爻翻变，配九星辅、贪、巨、禄、文、廉、武、破。用于格龙、消砂。',
   evaluate(ctx){
     const hasLai = (state.laiDeg !== undefined && state.laiDeg !== null);   // 已测来龙入首？
     if (!hasLai) return [];                          // 未输入来龙入首：格龙环（350~386）置空，不以来龙/坐山排布
@@ -2193,7 +2244,7 @@ Rules.register({
 // 坐山为天干或四维（乾坤艮巽）：坐山所属双山对冲之双山两山起破军，按九星顺序逆时针排12组24山。
 Rules.register({
   id: 'pailong', name: '排龙诀（坐山）', type: '坐山论', color: '#7c3aed', mods: ['tianxing'],
-  verse: '排龙诀（用户定制·与地母翻卦掌·三吉六秀同环 350~386，三择一互斥）：双山12组（子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥壬），九星顺序「破军·右弼·廉贞·破军·武曲·贪狼·破军·左辅·文曲·破军·巨门·禄存」。坐山为地支→其对冲双山两山起破军、顺时针排12组；坐山为天干/四维（乾坤艮巽）→其双山对冲双山两山起破军、逆时针排12组。',
+  verse: '排龙诀（用户定制·与翻卦掌·三吉六秀同环 350~386，三择一互斥）：双山12组（子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥壬），九星顺序「破军·右弼·廉贞·破军·武曲·贪狼·破军·左辅·文曲·破军·巨门·禄存」。坐山为地支→其对冲双山两山起破军、顺时针排12组；坐山为天干/四维（乾坤艮巽）→其双山对冲双山两山起破军、逆时针排12组。',
   evaluate(ctx){
     const hasLai = (state.laiDeg !== undefined && state.laiDeg !== null);   // 已测来龙入首？
     if (!hasLai) return [];                          // 未输入来龙入首：格龙环（350~386）置空，不以来龙/坐山排布
@@ -2220,14 +2271,14 @@ Rules.register({
     if (hasLai) out.push({ kind:'lai-long', m: sitM, a: baseIdx * 15, silent: true });   // 来龙入首：盘面标注基准山为「来龙」
     const note = '排龙诀：' + (hasLai ? '来龙' : '坐山') + '「' + sitM + '」（' + (isZhi ? '地支·顺时针' : '天干/四维·逆时针') +
       '）所属双山之地支「' + dz + '」对冲「' + chong + '」双山两山起破军，按「破军·右弼·廉贞·破军·武曲·贪狼·破军·左辅·文曲·破军·巨门·禄存」' +
-      (isZhi ? '顺时针' : '逆时针') + '顺排12组24山；与地母翻卦掌·三吉六秀同环（350~386），三择一互斥。';
+      (isZhi ? '顺时针' : '逆时针') + '顺排12组24山；与翻卦掌·三吉六秀同环（350~386），三择一互斥。';
     return out.map(e => Object.assign(e, { note }));
   }
 });
 
 Rules.register({
   id: 'chuanshan', name: '穿山七十二龙（来龙入首）', type: '格龙论', color: '#b45309', mods: ['tianxing'],
-  verse: '穿山七十二龙（七十二龙／穿山虎·地纪）：《罗经易解》六「起甲子於地盘壬位之末，每一支辰下排五位……於八干四维之下正中各空一格，此空格处曰大空亡」——甲子起正针壬末（壬山近子山一格，347.5–352.5°）顺时针顺行，每一地支配五位（阳支甲丙戊庚壬、阴支乙丁己辛癸），分布于「前一干维之末＋本地支三格＋后一干维之初」；八干四维正中十二格为大空亡，十二地支正中十二格为龟甲空亡（戊子、己丑、庚寅、辛卯、壬辰、癸巳、甲午、乙未、丙申、丁酉、戊戌、己亥）。以「来龙入首」所在龙之甲子定五行（戊寄阳火·丙、己寄阴火·丁，余取纳音五行），甲丙戊庚壬为阳顺、乙丁己辛癸为阴逆，布十二长生（长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养）于十二双山宫——与长生水法同例，一宫 30° 即一双山（壬子·癸丑…乾亥），居中只标一个长生名；双山宫界即二十四山界，故穿山属地盘正针，不随人盘中针·天盘缝针错开 7.5°。与排龙诀·地母翻卦掌·三吉六秀同环（350~386）下拉互斥。',
+  verse: '穿山七十二龙（七十二龙／穿山虎·地纪）：《罗经易解》六「起甲子於地盘壬位之末，每一支辰下排五位……於八干四维之下正中各空一格，此空格处曰大空亡」——甲子起正针壬末（壬山近子山一格，347.5–352.5°）顺时针顺行，每一地支配五位（阳支甲丙戊庚壬、阴支乙丁己辛癸），分布于「前一干维之末＋本地支三格＋后一干维之初」；八干四维正中十二格为大空亡，十二地支正中十二格为龟甲空亡（戊子、己丑、庚寅、辛卯、壬辰、癸巳、甲午、乙未、丙申、丁酉、戊戌、己亥）。以「来龙入首」所在龙之甲子定五行（戊寄阳火·丙、己寄阴火·丁，余取纳音五行），甲丙戊庚壬为阳顺、乙丁己辛癸为阴逆，布十二长生（长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养）于十二双山宫——与长生水法同例，一宫 30° 即一双山（壬子·癸丑…乾亥），居中只标一个长生名；双山宫界即二十四山界，故穿山属地盘正针，不随人盘中针·天盘缝针错开 7.5°。与排龙诀·翻卦掌·三吉六秀同环（350~386）下拉互斥。',
   evaluate(ctx){
     const deg = state.chuanDeg;
     if (deg === undefined || deg === null) return [];          // 未输入来龙：盘面不标（由报告区提示输入）
@@ -2250,6 +2301,20 @@ Rules.register({
       }
     }
     return out;
+  }
+});
+
+Rules.register({
+  id: 'toudi', name: '透地六十龙（入穴乘气）', type: '格龙论', color: '#7c2d12', mods: ['tianxing'],
+  verse: '透地六十龙（天纪／平分六十龙）：《罗经透解》第十三层「盖平分六十龙透地，名曰天纪，起甲子于正针壬初，属坎，后天之坎即系先天之坤，坤为地，此乃谓之透地」；《罗经易解》第七「透地六十龙……原置缝针下；自慎庵氏『解定』始，起甲子于地盘正针壬初」。甲子起地盘正针壬初 337.5°，顺时针每龙 6°，十二双山组各排五子气（阳支甲丙戊庚壬、阴支乙丁己辛癸，同地支配五干，每组恰分甲子·丙子·戊子·庚子·壬子五旬）：「正」字二十四位合二十四山正气脉为珠宝（丙子·庚子二旬，绿）；「五」字十二位居两山正缝为火坑煞曜（戊子旬，红）；「三七／七三」二十四位为差错空亡（甲子·壬子二旬，橙）。《罗经透解》：「七十二龙只论来龙定山岗，则在分水脊上定盘针；穴后八尺峦头，用六十龙透地盘，穿山则不必用矣。六十龙审气入穴，一龙有五子气，当寻旺气……又要浑天度不可克分金，分金不可克坐穴，坐穴不可克透地，透地不可克来龙。克宜顺克，以下克上吉；生宜逆生，以下生上吉。」透地不用于立向（立向取一百二十分金丙丁庚辛四十八位），仅定穴后八尺乘气线；按测定度数于下方判读珠宝／火坑／差错空亡、杨公五气与纳音五行，不排定十二长生；与穿山同属地盘正针，不随人盘中针·天盘缝针错开 7.5°。与排龙诀·翻卦掌·穿山七十二龙同环（350~386）下拉互斥。',
+  evaluate(ctx){
+    const deg = state.toudiDeg;
+    if (deg === undefined || deg === null) return [];          // 未输入乘气线：盘面不标（由选项区提示输入）
+    const dr = tdDragonOfDeg(deg);
+    const grp = SS_GROUPS[dr.gi];
+    const col = dr.kind === '珠宝' ? '#15803d' : (dr.kind === '火坑' ? '#dc2626' : '#ea580c');
+    return [{ kind:'td-qi', a:dr.s + 3, s:dr.s, e:dr.e, group:grp.name, center:grp.center,
+      kind2:dr.kind, jz:dr.jiazi, mark:dr.mark, slot:dr.slotName, col }];
   }
 });
 
@@ -2337,8 +2402,8 @@ function buildFenjinTable(){
 }
 
 /* ================= 状态 ================= */
-const state = { sit: 0, faceDeg: 180, rules: {}, testMs: Date.now(), nineMode: 'zhai', module: 'sanhe', field: false, shuikou: undefined, chuanDeg: undefined,
-  laiDeg: undefined,   // 来龙入首方位（排龙诀·地母翻卦掌用，24山粒度，0-360°，0=正北顺时针）：测量度数归山后作排盘基准，未测（undefined）则回退坐山
+const state = { sit: 0, faceDeg: 180, rules: {}, testMs: Date.now(), nineMode: 'zhai', module: 'sanhe', field: false, shuikou: undefined, chuanDeg: undefined, toudiDeg: undefined,
+  laiDeg: undefined,   // 来龙入首方位（排龙诀·翻卦掌用，24山粒度，0-360°，0=正北顺时针）：测量度数归山后作排盘基准，未测（undefined）则回退坐山
   shuikouDeg: undefined, shuikouDev: 7.5, shuikouDevOn: true, diskRotate: false,
   xiaoShaDeg: undefined, xiaoShaDev: -7.5, xiaoShaDevOn: true, xiaoSha: undefined,
   naShuiMeasureDeg: undefined, naShuiMeasureDev: 7.5, naShuiMeasureDevOn: true, naShuiMeasure: undefined,
@@ -2346,6 +2411,7 @@ const state = { sit: 0, faceDeg: 180, rules: {}, testMs: Date.now(), nineMode: '
   // 纳水测量（辅星水法/向上起长生/向上起顺长生/纳甲水法）：仅显示、不参与排盘；默认偏转 +7.5°（天盘缝针），与走口 shuikouDev 及纳水旋转开关 diskRotate 完全独立
   // xiaoShaDeg：消砂实测方位度数（0-360°，0=正北顺时针）；xiaoShaDev：偏转参数（默认 -7.5，对应人盘中针，与走口 +7.5 天盘缝针相反）；xiaoSha：由实测度数 + 偏转重算得到的二十四山索引（仅显示、不参与排盘）
   // chuanDeg：来龙入首方位（0-360°，0=正北顺时针），用于「穿山七十二龙」起例（72龙粒度）；未输入则为 undefined（提示输入）
+  // toudiDeg：穴后八尺乘气方位（0-360°，0=正北顺时针），用于「透地六十龙」起例（60龙粒度·壬初制式），与 chuanDeg 各自独立（两盘下针处不同）
   // shuikou：水口位置（24山索引），用于「水口起长生 / 水口起长生（古）」起长生；**默认＝未指定（undefined）**，需用户在纳水选中对应法时于内联「走口（水口）」下拉指定；不再随坐向变动自动取朝向
   // sit：坐山索引(24山)；faceDeg：精确朝向度数(0-360，0=正北顺时针，1°精度，驱动盘面整盘旋转)；testMs：流年类规则（戊己都天等）的测试基准，默认当前时刻；nineMode：中央九宫盘式 'zhai'（元运宅命盘，左列运/山/向）｜'ti'（起星替盘，起星侧替星入中重飞，无替可起时灰禁自动回退 zhai）；v172 起年星/月星并入每宫右列（恒显示，取代原「年星盘」独立视图）
 Rules.list.forEach(r => state.rules[r.id] = true);   // 默认全选，可按需关闭
@@ -2408,8 +2474,8 @@ function buildStatic(){
   //   386~388 为环隙，两环线在此断开（各环自成一套）。
   const SEP_BANDS = [
     { r1:202, r2:350, shift:0,                                 plate:'地盘正针' },   // 神煞内环 202~250 · 二十四山 250~322 · 八卦带 322~350
-    // 格龙消砂·三吉六秀（人盘中针）；但格龙选中「穿山七十二龙」时该环为地盘正针（穿山属正针 72 龙，不随三盘错开），故此时偏角恒 0
-    { r1:350, r2:386, shift: ((curMod() === 'tianxing') && state.rules['chuanshan']) ? 0 : (state.field ? (RING_LAYER.tianfu || 0) : 0), plate:'人盘中针' },
+    // 格龙消砂·三吉六秀（人盘中针）；格龙选中「穿山七十二龙」或「透地六十龙」时该环为地盘正针（二者属正针，不随三盘错开），故此时偏角恒 0
+    { r1:350, r2:386, shift: ((curMod() === 'tianxing') && (state.rules['chuanshan'] || state.rules['toudi'])) ? 0 : (state.field ? (RING_LAYER.tianfu || 0) : 0), plate:'人盘中针' },
     { r1:388, r2:423, shift: naShuiRot(), plate:'天盘缝针' }    // 各水法（旋转开关开启且偏转开启→按自定义度数偏移；实地排盘开启→经典天盘缝针 +7.5°）
   ];
   // 各环格度：长生水法（外环 388~423）按双山立宫（12 格，每格 30°）；九星类（辅星·纳甲·翻卦·排龙·穿山）仍按二十四山（24 格，每格 15°）
@@ -3067,7 +3133,16 @@ function renderMarkers(){
           'text-anchor':'middle','dominant-baseline':'central','font-family':'"PingFang SC",sans-serif'});
         continue;
       }
-      if (e.kind === 'lai-long'){                          // 来龙入首（排龙诀·地母翻卦掌）：基准山高亮（橙）并标「来龙」，350~386 内环（与 flip-mtn 同环）
+      if (e.kind === 'td-qi'){                             // 透地六十龙：精确 6° 乘气线扇面（绿·珠宝／红·火坑／橙·差错空亡），250~350
+        const col = e.col;
+        el('path', {d: sectorPath(e.s, e.e, 250, 350), class:'td-qi', 'data-jz':e.jz, 'data-kind':e.kind2,
+          fill: col, 'fill-opacity':.34, stroke: col, 'stroke-width':2.2}, gMarkers);
+        const [lx,ly] = point(e.a, 336);   // 偏正一盘字记置于山名带外缘，避免与二十四山字叠压
+        txt(gMarkers, lx, ly, e.mark, {'font-size':11,'font-weight':800, fill:col,
+          'text-anchor':'middle','dominant-baseline':'central','font-family':'"PingFang SC",sans-serif'});
+        continue;
+      }
+      if (e.kind === 'lai-long'){                          // 来龙入首（排龙诀·翻卦掌）：基准山高亮（橙）并标「来龙」，350~386 内环（与 flip-mtn 同环）
         const i = idxOf(e.m), a = i * 15;
         const col = '#ea580c';
         el('path', {d: sectorPath(a-7.5, a+7.5, 350, 386), class:'lai-long-mtn',
@@ -3147,15 +3222,15 @@ function renderMarkers(){
 /* ================= 面板 ================= */
 /* 选项开关按模块生成：
    三合排 ② 为 坐山水法·水口起长生·三吉六秀；
-   天星：①八煞·黄泉·大游年 ②排龙诀·地母翻卦掌·三吉六秀（同环 350~386，下拉单选互斥） ③五水法（水口起长生·向上起长生（顺逆）·向上正五行起长生（顺逆）·向上起顺长生·水口起长生（古）·辅星·纳甲，同环 388~423 下拉单选互斥） ④戊己都天·五黄三煞 */
+   天星：①八煞·黄泉·大游年 ②排龙诀·翻卦掌·三吉六秀（同环 350~386，下拉单选互斥） ③五水法（水口起长生·向上起长生（顺逆）·向上正五行起长生（顺逆）·向上起顺长生·水口起长生（古）·辅星·纳甲，同环 388~423 下拉单选互斥） ④戊己都天·五黄三煞 */
 const OPT_SHORT = {'basha':'八煞','xiangshang':'黄泉','dayounian':'大游年','wujidoutian':'戊己都天',
   'wuhuangsansha':'五黄三煞','changsheng_sit':'坐山水法','changsheng_face':'水口起长生','sanjiliuxiu':'三吉六秀',
-  'tianfu':'地母翻卦掌','pailong':'排龙诀','chuanshan':'穿山七十二龙','dimu':'辅星水法','fuxing':'纳甲水法','xiangshang_changsheng':'向上正五行起长生（顺逆）','shuangshan_changsheng':'向上起长生（顺逆）','xiangshang_shun_changsheng':'向上起顺长生','changsheng_kou_gu':'水口起长生（古）'};
+  'tianfu':'翻卦掌','pailong':'排龙诀','chuanshan':'穿山七十二龙','toudi':'透地六十龙','dimu':'辅星水法','fuxing':'纳甲水法','xiangshang_changsheng':'向上正五行起长生（顺逆）','shuangshan_changsheng':'向上起长生（顺逆）','xiangshang_shun_changsheng':'向上起顺长生','changsheng_kou_gu':'水口起长生（古）'};
 // 选项分组（tianxing 用对象分组：title 组名 · type 'select'(下拉单选) | 'fixed'(常开无勾选) · ids 顺序 · def 默认选中）：
-//   格龙 = select[排龙诀·地母翻卦掌·穿山七十二龙] 默认 地母翻卦掌；纳水 = select[辅星水法·水口起长生·水口起长生（古）·向上起长生（顺逆）·向上起顺长生·向上正五行起长生（顺逆）·纳甲水法] 默认 辅星水法；
+//   格龙 = select[穿山七十二龙·翻卦掌·排龙诀·透地六十龙] 默认 翻卦掌（审龙→翻卦/排龙诀辨形峦朝向→透地验入穴乘气）；纳水 = select[辅星水法·水口起长生·水口起长生（古）·向上起长生（顺逆）·向上起顺长生·向上正五行起长生（顺逆）·纳甲水法] 默认 辅星水法；
 //   坐山水法：用户要求注释掉/不再参与排盘（默认关闭、不显示于选项）。「其余」默认常开项（八煞·黄泉·大游年·戊己都天·五黄三煞）保留为默认开启，但不再在选项区显示。sanhe 仍用旧数组分组（三合入口虽停用，结构保留）。
 // 互斥由下拉单选天然保证（同组仅一项 on），EXCLUSIVE_GROUPS 仅作 sanhe 兼容保留。
-const EXCLUSIVE_GROUPS = [['dimu','fuxing','changsheng_face','xiangshang_changsheng','shuangshan_changsheng','xiangshang_shun_changsheng','changsheng_kou_gu'], ['pailong','tianfu','chuanshan']];
+const EXCLUSIVE_GROUPS = [['dimu','fuxing','changsheng_face','xiangshang_changsheng','shuangshan_changsheng','xiangshang_shun_changsheng','changsheng_kou_gu'], ['pailong','tianfu','chuanshan','toudi']];
 const ROW_GROUPS = {
   sanhe: [
     ['basha','xiangshang','dayounian'],
@@ -3163,14 +3238,14 @@ const ROW_GROUPS = {
     ['wujidoutian','wuhuangsansha']
   ],
   tianxing: [
-    { title:'格龙', type:'select', ids:['pailong','tianfu','chuanshan'], def:'tianfu' },
+    { title:'格龙', type:'select', ids:['chuanshan','tianfu','pailong','toudi'], def:'tianfu' },
     { title:'纳水', type:'select', ids:['dimu','changsheng_face','changsheng_kou_gu','shuangshan_changsheng','xiangshang_shun_changsheng','xiangshang_changsheng','fuxing'], def:'dimu' }
   ]
 };
-// 各模块进入时的选项默认值（未列出的规则默认全开）。tianxing：格龙默认 地母翻卦掌、纳水默认 辅星水法；其余默认常开项（八煞·黄泉·大游年·戊己都天·五黄三煞）保持开启但不显示于选项；坐山水法按用户要求关闭（注释掉、不需要）
+// 各模块进入时的选项默认值（未列出的规则默认全开）。tianxing：格龙默认 翻卦掌、纳水默认 辅星水法；其余默认常开项（八煞·黄泉·大游年·戊己都天·五黄三煞）保持开启但不显示于选项；坐山水法按用户要求关闭（注释掉、不需要）
 const RULE_DEFAULTS = {
   sanhe:    { changsheng_face:false },
-  tianxing: { tianfu:true, pailong:false, chuanshan:false, sanjiliuxiu:false,
+  tianxing: { tianfu:true, pailong:false, chuanshan:false, toudi:false, sanjiliuxiu:false,
     dimu:true, changsheng_face:false, changsheng_kou_gu:false, shuangshan_changsheng:false, xiangshang_shun_changsheng:false, xiangshang_changsheng:false, fuxing:false,
     basha:true, xiangshang:true, dayounian:true, wujidoutian:true, wuhuangsansha:true, changsheng_sit:false }
 };
@@ -3197,7 +3272,8 @@ function resetTianxingState(){
   if (auxBtn) auxBtn.classList.remove('on');
   state.shuikou = undefined;     // 纳水·走口（水口）位置
   state.chuanDeg = undefined;    // 格龙·来龙入首（穿山七十二龙）
-  state.laiDeg = undefined;      // 格龙·来龙入首（排龙诀/地母翻卦掌，24山粒度）
+  state.toudiDeg = undefined;    // 格龙·透地六十龙（穴后八尺乘气线）
+  state.laiDeg = undefined;      // 格龙·来龙入首（排龙诀/翻卦掌，24山粒度）
   state.shuikouDeg = undefined; state.shuikouDev = 7.5; state.shuikouDevOn = true; state.diskRotate = false;   // 纳水·走口偏转与旋转开关
   state.xiaoShaDeg = undefined; state.xiaoShaDev = -7.5; state.xiaoShaDevOn = true; state.xiaoSha = undefined; // 消砂
   state.naShuiMeasureDeg = undefined; state.naShuiMeasureDev = 7.5; state.naShuiMeasureDevOn = true; state.naShuiMeasure = undefined; // 纳水测量（仅显示）
@@ -3382,7 +3458,50 @@ function buildRuleToggles(){
           const cbBtn = cw.querySelector('#btnChuanCompass');
           if (cbBtn && window.__openChuanCompass) cbBtn.onclick = window.__openChuanCompass;
         }
-        if (group.title === '格龙' && (onId === 'pailong' || onId === 'tianfu')){   // 排龙诀 / 地母翻卦掌：来龙入首（归 24 山）＋ 实时获取
+        if (group.title === '格龙' && onId === 'toudi'){   // 透地六十龙：穴后八尺乘气线（十二双山组 → 该组五子气 两级级联）+ 实时获取
+          const cw = document.createElement('div'); cw.className = 'chuan-input';
+          cw.innerHTML = '<div class="chuan-ctl">' +
+            '<label class="chuan-lbl">乘气线</label>' +
+            '<select id="selToudiGroup" class="at-select">' +
+            '<option value="">（未指定）</option>' +
+            SS_GROUPS.map(g => `<option value="${g.g}">${g.name}（${g.start}–${(g.start + 30) % 360}°）</option>`).join('') +
+            '</select>' +
+            '<select id="selToudiDragon" class="at-select"></select>' +
+            '<button type="button" id="btnToudiCompass" class="at-btn">实时获取</button>' +
+            '</div>' +
+            '<span class="chuan-cur" id="toudiCur"></span>';
+          body.appendChild(cw);
+          const gSel = cw.querySelector('#selToudiGroup');
+          const dSel = cw.querySelector('#selToudiDragon');
+          const curT = (state.toudiDeg !== undefined && state.toudiDeg !== null) ? tdDragonOfDeg(state.toudiDeg).idx : null;
+          const curG = (curT !== null) ? TOUDI_DRAGONS[curT].gi : null;
+          const tdLabel = (d) => {   // 「甲子（三七·差错·金·337.5–343.5°）」
+            const dr = TOUDI_DRAGONS[d], rg = `${dr.s}–${dr.e}°`;
+            return `${dr.jiazi}（${dr.mark}·${dr.kind === '差错空亡' ? '差错' : dr.kind}·${dr.wx}·${rg}）`;
+          };
+          const fillToudi = (gi) => {
+            if (gi === '' || gi === null || gi === undefined || isNaN(gi)){ dSel.innerHTML = '<option value="">（先选双山组）</option>'; return; }
+            dSel.innerHTML = tdSlotsOfGroup(+gi).map(d => `<option value="${d}">${tdLabel(d)}</option>`).join('');
+          };
+          gSel.value = (curG !== null) ? String(curG) : '';
+          fillToudi(curG);
+          dSel.value = (curT !== null) ? String(curT) : '';
+          gSel.onchange = () => {
+            const v = gSel.value;
+            if (!v){ state.toudiDeg = undefined; fillToudi(''); dSel.value = ''; updateToudiCur(); render(); return; }
+            fillToudi(v);
+            const firstD = tdSlotsOfGroup(+v)[0]; state.toudiDeg = tdDragonCenter(firstD); dSel.value = String(firstD);
+            updateToudiCur(); render();
+          };
+          dSel.onchange = () => {
+            const v = dSel.value;
+            state.toudiDeg = v ? tdDragonCenter(+v) : undefined;
+            updateToudiCur(); render();
+          };
+          const tbBtn = cw.querySelector('#btnToudiCompass');
+          if (tbBtn && window.__openToudiCompass) tbBtn.onclick = window.__openToudiCompass;
+        }
+        if (group.title === '格龙' && (onId === 'pailong' || onId === 'tianfu')){   // 排龙诀 / 翻卦掌：来龙入首（归 24 山）＋ 实时获取
           const cw = document.createElement('div'); cw.className = 'chuan-input';
           cw.innerHTML = '<div class="chuan-ctl">' +
             '<label class="chuan-lbl">来龙入首</label>' +
@@ -3539,6 +3658,7 @@ function buildRuleToggles(){
       g.appendChild(body);
       const tg = g.querySelector('.opt-toggle'); if (tg) tg.setAttribute('aria-expanded', String(!g.classList.contains('collapsed')));
       rt.appendChild(g);
+      if (group.title === '格龙'){ updateChuanCur(); updateToudiCur(); updateLaiCur(); }   // 挂载 DOM 后再回写当前值提示（此前块内直接调用 getElementById 取不到未挂载节点）
       if (group.title === '格龙'){ rt.appendChild(buildFaceMeasureGroup()); rt.appendChild(buildXiaoShaGroup()); }   // 立向（原朝向测定）→ 消砂：紧随格龙之后、纳水之前
       return;
     }
@@ -3586,7 +3706,19 @@ function updateChuanCur(){
                  : `当前：${dr.mountain}山 · ${dr.jiazi}（${dr.wx}·${dr.yang?'阳(顺)':'阴(逆)'}）`);
   }
 
-/* 来龙入首当前值提示（排龙诀·地母翻卦掌，归 24 山；选项区「来龙入首」行下方） */
+/* 透地六十龙当前乘气线判读（选项区「乘气线」行下方）：按测定度数判珠宝／火坑／差错空亡、杨公五气与纳音五行，不排十二长生 */
+function updateToudiCur(){
+  const elc = document.getElementById('toudiCur');
+  if (!elc) return;
+  const deg = state.toudiDeg;
+  if (deg === undefined || deg === null){ elc.textContent = ''; elc.style.color = ''; elc.style.fontWeight = ''; return; }
+  const dr = tdDragonOfDeg(deg);
+  elc.textContent = `当前：${dr.group} · ${dr.jiazi}（${dr.s}–${dr.e}° · 实测 ${normalizeDeg(deg).toFixed(1)}°）· ${dr.kind}（${dr.mark}）· ${dr.wuqi} · 纳音${dr.wx}`;
+  elc.style.color = dr.kind === '珠宝' ? '#15803d' : (dr.kind === '火坑' ? '#dc2626' : '#ea580c');
+  elc.style.fontWeight = '700';
+}
+
+/* 来龙入首当前值提示（排龙诀·翻卦掌，归 24 山；选项区「来龙入首」行下方） */
 function updateLaiCur(){
   const elc = document.getElementById('laiCur');
   if (!elc) return;
@@ -3901,7 +4033,53 @@ function buildPanel(){
   document.getElementById('chuanCpCancel').addEventListener('click', chuanCpStop);
   chuanOverlay.addEventListener('click', e => { if (e.target === chuanOverlay) chuanCpStop(); });
 
-  /* ---- 来龙入首（排龙诀·地母翻卦掌）实时获取（手机指南针）· 弹框「实时获取来龙」 ---- */
+  /* ---- 乘气线（透地六十龙）实时获取（手机指南针）· 弹框「实时获取乘气线」 ---- */
+  const toudiOverlay = document.getElementById('toudiCompassOverlay');
+  const toudiCpDegEl = document.getElementById('toudiCpDeg');
+  const toudiCpSubEl = document.getElementById('toudiCpSub');
+  const toudiCp = { running:false, got:false, samples:[], timer:null };
+  const toudiCpAvg = () => { let x = 0, y = 0; for (const h of toudiCp.samples){ x += Math.cos(h * Math.PI / 180); y += Math.sin(h * Math.PI / 180); } return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; };
+  const toudiCpOnOri = e => {
+    let h = null;
+    if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+    else if (typeof e.alpha === 'number'){ h = (360 - e.alpha) % 360; if (window.screen && screen.orientation && screen.orientation.angle) h = (h + screen.orientation.angle) % 360; }
+    if (h === null) return;
+    toudiCp.got = true; toudiCp.samples.push(h); if (toudiCp.samples.length > 8) toudiCp.samples.shift();
+    const avg = toudiCpAvg(), dr = tdDragonOfDeg(avg);
+    toudiCpDegEl.textContent = Math.round(avg) + '°';
+    toudiCpSubEl.textContent = `${dr.group} · ${dr.jiazi}（${dr.mark}·${dr.kind}·${dr.wx}）`;
+  };
+  const toudiCpStop = () => { toudiCp.running = false; toudiCp.got = false; toudiCp.samples = []; if (toudiCp.timer){ clearTimeout(toudiCp.timer); toudiCp.timer = null; } window.removeEventListener('deviceorientation', toudiCpOnOri); toudiOverlay.classList.add('hidden'); };
+  window.__openToudiCompass = async () => {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
+      try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '未授权指南针权限（请在设置中允许）'; return; } }
+      catch(err){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '无法请求指南针权限，请重试'; return; }
+    } else if (!('ondeviceorientation' in window)){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '当前浏览器不支持指南针'; return; }
+    toudiCp.running = true; toudiCp.got = false; toudiCp.samples = []; toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '等待传感器数据…'; toudiOverlay.classList.remove('hidden');
+    window.addEventListener('deviceorientation', toudiCpOnOri);
+    toudiCp.timer = setTimeout(() => { if (toudiCp.running && !toudiCp.got) toudiCpSubEl.textContent = '未收到传感器数据（桌面浏览器或无指南针的设备）'; }, 8000);
+  };
+  document.getElementById('toudiCpConfirm').addEventListener('click', () => {
+    if (!toudiCp.got || !toudiCp.samples.length){ toudiCpSubEl.textContent = '尚未读到稳定度数，请稍候'; return; }
+    const deg = toudiCpAvg(); toudiCpStop();
+    const snapped = Math.round(deg * 1000) / 1000;
+    state.toudiDeg = snapped;   // 保留指南针精确度数（透地每龙 6°）
+    const d = tdSlotOfDeg(snapped), gi = TOUDI_DRAGONS[d].gi;
+    const gSel = document.getElementById('selToudiGroup'), dSel = document.getElementById('selToudiDragon');
+    if (gSel){
+      gSel.value = String(gi);
+      if (dSel){
+        dSel.innerHTML = tdSlotsOfGroup(gi).map(dd => { const dr = TOUDI_DRAGONS[dd], rg = `${dr.s}–${dr.e}°`;
+          return `<option value="${dd}">${dr.jiazi}（${dr.mark}·${dr.kind === '差错空亡' ? '差错' : dr.kind}·${dr.wx}·${rg}）</option>`; }).join('');
+        dSel.value = String(d);
+      }
+    }
+    updateToudiCur(); render();
+  });
+  document.getElementById('toudiCpCancel').addEventListener('click', toudiCpStop);
+  toudiOverlay.addEventListener('click', e => { if (e.target === toudiOverlay) toudiCpStop(); });
+
+  /* ---- 来龙入首（排龙诀·翻卦掌）实时获取（手机指南针）· 弹框「实时获取来龙」 ---- */
   const laiOverlay = document.getElementById('laiCompassOverlay');
   const laiCpDegEl = document.getElementById('laiCpDeg');
   const laiCpSubEl = document.getElementById('laiCpSub');
@@ -3931,7 +4109,7 @@ function buildPanel(){
     if (!laiCp.got || !laiCp.samples.length){ laiCpSubEl.textContent = '尚未读到稳定度数，请稍候'; return; }
     const deg = laiCpAvg(); laiCpStop();
     const snapped = Math.round(deg * 1000) / 1000;   // 规整到 0.001°（容差指南针浮点边界，避免恰好 15° 整数倍时落到相邻山）
-    state.laiDeg = snapped;   // 保留指南针精确度数（排龙诀·地母翻卦掌以归山后的来龙为排盘基准）
+    state.laiDeg = snapped;   // 保留指南针精确度数（排龙诀·翻卦掌以归山后的来龙为排盘基准）
     const mSel = document.getElementById('selLaiMountain');
     if (mSel) mSel.value = String(degToIdx(snapped));
     updateLaiCur(); render();
@@ -8241,7 +8419,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v181 · 2026-12-25';
+const APP_VER = 'v184 · 2026-12-27';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
