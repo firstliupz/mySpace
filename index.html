@@ -334,6 +334,23 @@
   .cp-fenjin.xiaokong{color:#9a3412; background:#ffedd5; border:1px solid #fed7aa;}
   .cp-fenjin.guxu{color:#854d0e; background:#fef9c3; border:1px solid #fde047;}
   .cp-fenjin.wangxiang{color:#166534; background:#dcfce7; border:1px solid #86efac;}
+  /* 实时朝向测量弹窗：坐山同步判读（坐山二十四山·正五行·分金纳音五行，v189）——左对齐＋左侧色条，与居中填充的「向」框区分 */
+  .cp-sit{font-size:12.5px; font-weight:600; line-height:1.5; text-align:left; margin:0 0 16px;
+    padding:8px 10px; border-radius:10px; min-height:18px; display:none;
+    color:#334155; background:#fff; border:1px solid #dbe3ec; border-left-width:4px;}
+  .cp-sit:not(:empty){display:block;}
+  .cp-sit.guijia, .cp-sit.dakong{border-left-color:#dc2626; color:#991b1b;}
+  .cp-sit.xiaokong{border-left-color:#ea580c; color:#9a3412;}
+  .cp-sit.guxu{border-left-color:#ca8a04; color:#854d0e;}
+  .cp-sit.wangxiang{border-left-color:#16a34a; color:#166534;}
+  /* 实时朝向测量弹窗：朝向与来龙关系逐帧提示（有来龙时显示，逐项按吉凶着色） */
+  .cp-rel{font-size:12px; line-height:1.55; text-align:left; margin:0 0 16px; display:none;}
+  .cp-rel:not(:empty){display:block; padding:8px 10px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;}
+  .cp-rel.all-good{border-color:#86efac; background:#f0fdf4;}
+  .cp-rel.all-bad{border-color:#fecaca; background:#fef2f2;}
+  .cp-rel-head{font-weight:700; color:#334155; margin-bottom:4px;}
+  .cp-rel-item.ok{color:#166534;}
+  .cp-rel-item.no{color:#991b1b;}
   .cp-actions{display:flex; gap:12px; justify-content:center;}
   .cp-actions button{padding:9px 26px; font-size:15px; border-radius:999px; cursor:pointer;
     border:1px solid #c9d2dd; background:#eef2f6; color:#3c4552;
@@ -867,6 +884,8 @@
     <div class="cp-big" id="cpDeg">--°</div>
     <div class="cp-sub" id="cpSub">等待传感器数据…</div>
     <div class="cp-fenjin" id="cpFenjin"></div>
+    <div class="cp-sit" id="cpSit"></div>
+    <div class="cp-rel" id="cpRel"></div>
     <div class="cp-actions">
       <button type="button" id="cpCancel" class="at-btn">取消</button>
       <button type="button" id="cpConfirm" class="at-btn cp-ok">确认</button>
@@ -2060,6 +2079,7 @@ Rules.register({
 // 正五行长生（原向上十二长生 · 用户定制）：取「向」之正五行与阴阳，定长生地支，阳顺阴逆布十二长生宫于双山（双山同宫，戌乾同宫）。
 // 阴阳：地支阳=子寅辰午申戌 / 阴=丑卯巳未酉亥；天干阳=甲丙庚壬 / 阴=乙丁辛癸；四维阳=乾艮 / 阴=坤巽
 // 正五行：木=寅卯甲乙巽；火=巳午丙丁；土=辰戌丑未坤艮；金=庚辛申酉乾；水=亥子壬癸
+// 单一数据源：此表即「二十四山正五行」，另供实时测向「坐山正五行」（faceSitInfo·v189）复用，勿另立第二张表。
 // 长生地支：阳木亥/阴木午；阳火寅/阴火酉；阳土寅/阴土酉；阳金巳/阴金子；阳水申/阴水卯
 // 十二长生序：长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养；阳顺阴逆；双山同宫（地支在前：子癸、丑艮、…、戌乾、亥壬）
 const XS_YINYANG = {
@@ -2248,6 +2268,7 @@ function fanGuaTable(base, stars, flips){
 // 九星星序（起卦点为坐山/朝向本宫，随坐向动态成表）
 const TIANFU_SEQ = ['辅弼','贪狼','巨门','禄存','文曲','廉贞','武曲','破军'];   // 坐子→坎辅 巽贪 艮巨 离禄 乾文 兑廉 震武 坤破
 const DIMU_SEQ   = ['辅弼','武曲','破军','廉贞','贪狼','巨门','禄存','文曲'];   // 朝午→离辅 乾武 巽破 艮廉 坤贪 坎巨 兑禄 震文
+function tianfuTableOf(baseM){ return fanGuaTable(najiaPalaceOf(baseM), TIANFU_SEQ, FLIP_TIANFU); }  // 来龙/坐山起翻卦掌（单一数据源）
 // 二十四山 → 卦宫：纳甲（坎纳癸申子辰、离纳壬寅午戌…），辅星/地母/天父均据此落二十四山
 
 function najiaPalaceOf(m){                    // 二十四山 → 纳甲卦宫
@@ -2265,7 +2286,7 @@ Rules.register({
     if (!hasLai) return [];                          // 未输入来龙入首：格龙环（350~386）置空，不以来龙/坐山排布
     const baseIdx = degToIdx(state.laiDeg);          // 翻卦基准山索引（来龙）
     const sitM = MOUNTAINS[baseIdx];                                       // 基准山（来龙/坐山）
-    const TF = fanGuaTable(najiaPalaceOf(sitM), TIANFU_SEQ, FLIP_TIANFU);   // 基准山本宫起辅弼，动态成表
+    const TF = tianfuTableOf(sitM);   // 基准山本宫起辅弼，动态成表
     const out = [];
     for (const m of MOUNTAINS){                       // 二十四山每山：据纳甲卦宫查天父翻卦九星，24山环标出
       const pal = najiaPalaceOf(m);
@@ -2282,6 +2303,19 @@ Rules.register({
 // 九星顺序（12）：破军·右弼·廉贞·破军·武曲·贪狼·破军·左辅·文曲·破军·巨门·禄存。
 // 坐山为地支：地支对冲之双山两山起破军，按九星顺序顺时针排12组24山；
 // 坐山为天干或四维（乾坤艮巽）：坐山所属双山对冲之双山两山起破军，按九星顺序逆时针排12组24山。
+function pailongTableOf(baseM){              // 来龙/坐山起排龙诀（单一数据源，供规则盘面与实时测向关系共用）
+  const baseIdx = idxOf(baseM), g0 = Math.floor(baseIdx / 2);
+  const dz = MOUNTAINS[g0 * 2], isZhi = (baseIdx % 2 === 0), chong = RK_CHONG[dz];
+  const PAI_LONG_ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  const gp = PAI_LONG_ZHI.indexOf(chong);
+  const STARS = ['破军','右弼','廉贞','破军','武曲','贪狼','破军','左辅','文曲','破军','巨门','禄存'];
+  const dir = isZhi ? 1 : -1, starOf = {};
+  for (let k = 0; k < 12; k++){
+    const g = ((gp + dir * k) % 12 + 12) % 12, star = STARS[k];
+    starOf[MOUNTAINS[g * 2]] = star; starOf[MOUNTAINS[g * 2 + 1]] = star;
+  }
+  return { starOf, isZhi, dz, chong };
+}
 Rules.register({
   id: 'pailong', name: '排龙诀（坐山）', type: '坐山论', color: '#7c3aed', mods: ['tianxing'],
   verse: '排龙诀（用户定制·与翻卦掌·三吉六秀同环 350~386，三择一互斥）：双山12组（子癸丑艮寅甲卯乙辰巽巳丙午丁未坤申庚酉辛戌乾亥壬），九星顺序「破军·右弼·廉贞·破军·武曲·贪狼·破军·左辅·文曲·破军·巨门·禄存」。坐山为地支→其对冲双山两山起破军、顺时针排12组；坐山为天干/四维（乾坤艮巽）→其双山对冲双山两山起破军、逆时针排12组。',
@@ -2290,24 +2324,9 @@ Rules.register({
     if (!hasLai) return [];                          // 未输入来龙入首：格龙环（350~386）置空，不以来龙/坐山排布
     const baseIdx = degToIdx(state.laiDeg);          // 排盘基准山索引（来龙）
     const sitM = MOUNTAINS[baseIdx];                                       // 基准山（来龙/坐山）
-    const g0 = Math.floor(baseIdx / 2);                   // 基准山所在双山组（0..11）
-    const dz = MOUNTAINS[g0 * 2];                         // 该组地支（首字）；MOUNTAINS 偶数位恒为地支
-    const isZhi = (baseIdx % 2 === 0);                    // 基准山即地支（偶数位）？天干/四维则否（奇数位）
-    const chong = RK_CHONG[dz];                           // 地支对冲（子↔午…）
-    const PAI_LONG_ZHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
-    const gp = PAI_LONG_ZHI.indexOf(chong);                // 破军组 index
-    const STARS = ['破军','右弼','廉贞','破军','武曲','贪狼','破军','左辅','文曲','破军','巨门','禄存'];
-    const out = [];
-    const dir = isZhi ? 1 : -1;                            // 地支顺时针(+1) / 天干四维逆时针(-1)
-    for (let k = 0; k < 12; k++){
-      const g = ((gp + dir * k) % 12 + 12) % 12;          // 第 k 个九星所在双山组
-      const star = STARS[k];
-      const m1 = MOUNTAINS[g * 2], m2 = MOUNTAINS[g * 2 + 1];
-      [m1, m2].forEach(m => {
-        out.push({ kind:'flip-mtn', role:'排龙诀', m, star,
-          luck: (STAR_LUCK[star] || '凶'), isSite: (m === sitM) });
-      });
-    }
+    const PL = pailongTableOf(sitM), { isZhi, dz, chong } = PL;
+    const out = MOUNTAINS.map(m => ({ kind:'flip-mtn', role:'排龙诀', m, star:PL.starOf[m],
+      luck: (STAR_LUCK[PL.starOf[m]] || '凶'), isSite: (m === sitM) }));
     if (hasLai) out.push({ kind:'lai-long', m: sitM, a: baseIdx * 15, silent: true });   // 来龙入首：盘面标注基准山为「来龙」
     const note = '排龙诀：' + (hasLai ? '来龙' : '坐山') + '「' + sitM + '」（' + (isZhi ? '地支·顺时针' : '天干/四维·逆时针') +
       '）所属双山之地支「' + dz + '」对冲「' + chong + '」双山两山起破军，按「破军·右弼·廉贞·破军·武曲·贪狼·破军·左辅·文曲·破军·巨门·禄存」' +
@@ -3788,11 +3807,97 @@ function faceFenjinInfo(deg){
     cls: line ? line.kind : fj.kind
   };
 }
-/* 朝向测定当前值提示（选项区「立向」行下方）：向某山 · 度数范围 · 地盘一百二十分金判读 */
+/* 坐山判读（v189：实时测向同步，与向并出）：坐山＝向之对宫（+180°，同一罗盘直径另一头）
+   —— 二十四山（含宫位·度数范围）＋正五行＋坐山所落一百二十分金（fenjinOf）之纳音五行（CS_NAYIN）。
+   正五行取二十四山正五行（与「向上正五行起长生」共用 XS_WUXING 单一数据源；即
+   水＝亥壬子癸、木＝寅甲卯乙巽、火＝巳丙午丁、金＝申庚酉辛乾、土＝辰戌丑未艮坤）。
+   纳音五行为六十甲子纳音，供与「仙命纳音」比对（分金纳音与坐山分金干支同源，甲子↔甲午）。 */
+function faceSitInfo(deg){
+  const fd = normalizeDeg(deg);
+  const sd = normalizeDeg(fd + 180);                 // 坐山度数：向之对宫
+  const idx = degToIdx(sd), sm = MOUNTAINS[idx];
+  const fj = fenjinOf(sd), line = fenjinLineStatus(sd);
+  const wx = XS_WUXING[sm] || '';
+  const ny = (!line && fj.jiazi) ? (CS_NAYIN[fj.jiazi] || '') : '';
+  const head = `坐 ${fmtDeg(sd)}°，${sm}山（${PALACE_OF[sm]}宫 · ${degRange(idx)}）· 正五行${wx}`;
+  return {
+    sd, idx, sm, wx, ny, cls: line ? line.kind : fj.kind,
+    jiazi: line ? '' : (fj.jiazi || ''), label: line ? '' : (fj.label || ''), level: fj.level,
+    text: line
+      ? `${head} · 落在${fj.name} · ${fj.level}（${fj.desc}）`
+      : `${head} · 落在一百二十分金${fj.jiazi} · ${fj.level}（${fj.label}）· 纳音${ny}`
+  };
+}
+/* ===== 实时测向：朝向与来龙关系判读（v188）=====
+   格龙未设来龙 → 仅一百二十分金；已有来龙 → 逐帧提示七项（①③仅符合时提示）：
+   ① 后天八卦宫生成数「一六共宗、二七同道、三八为朋、四九为友」（《周易·系辞》「天一，地二；天三，地四；天五，地六；天七，地八；天九，地十」）；
+   ② 后天八卦数合十（坎1＋离9、坤2＋艮8、震3＋兑7、巽4＋乾6）；
+   ③ 夫妇相配（乾坤、震巽、坎离、艮兑；《周易·说卦》「天地定位，山泽通气，雷风相薄，水火不相射」）；
+   ④ 净阴净阳（先天八卦纳甲二十四山，清·胡国桢《罗经解定》，见 YIN_MTN）；
+   ⑤ 以来龙起翻卦掌，朝向落吉星（辅弼·贪狼·巨门·武曲·左辅·右弼）；
+   ⑥ 以来龙起排龙诀，朝向落吉星；
+   ⑦ 二十四山三合（隔七山、朝向在第八山：寅午戌／申子辰／巳酉丑／亥卯未）。 */
+const HOU_NUM = { '坎':1,'坤':2,'震':3,'巽':4,'乾':6,'兑':7,'艮':8,'离':9 };
+const GEN_WORD = { '16':'一六共宗','61':'一六共宗','27':'二七同道','72':'二七同道',
+                   '38':'三八为朋','83':'三八为朋','49':'四九为友','94':'四九为友' };
+const COUPLE_PAL = { '乾':'坤','坤':'乾','震':'巽','巽':'震','坎':'离','离':'坎','艮':'兑','兑':'艮' };
+const SANHE_GROUPS = [ ['寅','午','戌'], ['申','子','辰'], ['巳','酉','丑'], ['亥','卯','未'] ];
+function laiOrigin(){
+  if (curMod() !== 'tianxing') return null;
+  const has = d => (d !== undefined && d !== null);
+  if (state.rules['chuanshan'] && has(state.chuanDeg))
+    return { m:chuanDragonOfDeg(state.chuanDeg).mountain, deg:state.chuanDeg, src:'穿山七十二龙' };
+  if ((state.rules['tianfu'] || state.rules['pailong']) && has(state.laiDeg))
+    return { m:MOUNTAINS[degToIdx(state.laiDeg)], deg:state.laiDeg, src:state.rules['pailong'] ? '排龙诀' : '翻卦掌' };
+  if (state.rules['toudi'] && has(state.toudiDeg))
+    return { m:MOUNTAINS[degToIdx(state.toudiDeg)], deg:state.toudiDeg, src:'透地六十龙（乘气）' };
+  // 当前格龙未设度数，但盘面已有其它来龙数据 → 回退取用并标明来源
+  if (has(state.chuanDeg)) return { m:chuanDragonOfDeg(state.chuanDeg).mountain, deg:state.chuanDeg, src:'穿山七十二龙' };
+  if (has(state.laiDeg)) return { m:MOUNTAINS[degToIdx(state.laiDeg)], deg:state.laiDeg, src:'翻卦掌／排龙诀' };
+  if (has(state.toudiDeg)) return { m:MOUNTAINS[degToIdx(state.toudiDeg)], deg:state.toudiDeg, src:'透地六十龙（乘气）' };
+  return null;
+}
+function faceLaiRelation(deg){
+  const ori = laiOrigin();
+  if (!ori) return { hasLai:false, items:[], summary:'', good:0, bad:0 };
+  const fd = normalizeDeg(deg), fIdx = degToIdx(fd), fm = MOUNTAINS[fIdx];
+  const lm = ori.m, lIdx = idxOf(lm), fPal = PALACE_OF[fm], lPal = PALACE_OF[lm];
+  const nf = HOU_NUM[fPal], nl = HOU_NUM[lPal];
+  const items = [];
+  const gen = GEN_WORD[String(nl) + String(nf)];
+  if (gen) items.push({ k:'gen', text:`${gen}（${lPal}${nl}·${fPal}${nf}）`, good:true });
+  if (nl + nf === 10) items.push({ k:'ten', text:`合十（${lPal}${nl}＋${fPal}${nf}＝10）`, good:true });
+  if (COUPLE_PAL[lPal] === fPal) items.push({ k:'couple', text:`夫妇相配（${lPal}·${fPal}）`, good:true });
+  const yySame = YIN_MTN.has(lm) === YIN_MTN.has(fm);
+  items.push({ k:'yinyang', text:`净阴净阳：${yySame ? '纯' + (YIN_MTN.has(lm) ? '阴' : '阳') + '相配' : '阴阳相杂'}`, good:yySame });
+  const tStar = tianfuTableOf(lm)[najiaPalaceOf(fm)], tGood = STAR_LUCK[tStar] === '吉';
+  items.push({ k:'tianfu', text:`翻卦掌：${tGood ? '吉方' : '凶方'}（${tStar}）`, good:tGood });
+  const pStar = pailongTableOf(lm).starOf[fm], pGood = (STAR_LUCK[pStar] || '凶') === '吉';
+  items.push({ k:'pailong', text:`排龙诀：${pGood ? '吉方' : '凶方'}（${pStar}）`, good:pGood });
+  const step = (fIdx - lIdx + 24) % 24, sg = SANHE_GROUPS.find(g => g.indexOf(lm) >= 0);
+  const sh = !!(sg && (step === 8 || step === 16));
+  items.push({ k:'sanhe', text: sh ? `三合（${sg.join('')}，隔七山朝第八山）` : `不合三合（${lm}山与${fm}山）`, good:sh });
+  const good = items.filter(x => x.good).length;
+  return { hasLai:true, laiM:lm, laiSrc:ori.src, laiDeg:ori.deg, items, good, bad:items.length - good,
+    summary: `来龙${lm}山（${ori.src}）：${items.map(x => x.text).join('；')}` };
+}
+/* 朝向测定当前值提示（选项区「立向」行下方）：向判读（二十四山·度数范围·一百二十分金）
+   ＋坐山判读（二十四山·正五行·分金纳音五行，v189）＋已有来龙时附关系摘要 */
+function faceMeasureCurText(deg){
+  const info = faceFenjinInfo(deg), sit = faceSitInfo(deg), rel = faceLaiRelation(deg);
+  return '当前：' + info.text + '｜' + sit.text + (rel.hasLai ? '｜' + rel.summary : '');
+}
 function updateFaceMeasureCur(){
   const elc = document.getElementById('faceMeasureCur');
   if (!elc) return;
-  elc.textContent = '当前：' + faceFenjinInfo(state.faceDeg).text;
+  elc.textContent = faceMeasureCurText(state.faceDeg);
+}
+function renderCpRel(el, rel){
+  if (!el) return;
+  if (!rel.hasLai){ el.className = 'cp-rel'; el.innerHTML = ''; return; }
+  el.className = 'cp-rel' + (rel.bad === 0 ? ' all-good' : (rel.good === 0 ? ' all-bad' : ''));
+  el.innerHTML = `<div class="cp-rel-head">朝向与来龙关系 · 来龙${rel.laiM}山（${rel.laiSrc}）</div>` +
+    rel.items.map(x => `<div class="cp-rel-item ${x.good ? 'ok' : 'no'}">${x.text}</div>`).join('');
 }
 
 // 走口「实测度数 + 偏转」→ 有效水口山。
@@ -3964,6 +4069,8 @@ function buildPanel(){
   const cpDegEl = document.getElementById('cpDeg');
   const cpSubEl = document.getElementById('cpSub');
   const cpFenjinEl = document.getElementById('cpFenjin');
+  const cpSitEl = document.getElementById('cpSit');
+  const cpRelEl = document.getElementById('cpRel');
   const cpHintEl = document.getElementById('cpHint');
   const cp = { running:false, got:false, samples:[], timer:null };
   let cpCurSaved = null;   // 打开测量前的「立向」下方提示文本，取消时恢复
@@ -3995,8 +4102,14 @@ function buildPanel(){
     // v186：动态测量逐帧实时显示一百二十分金判读（与立向下方提示同源，不等待点「确认」）
     const info = faceFenjinInfo(avg);
     if (cpFenjinEl){ cpFenjinEl.className = 'cp-fenjin ' + info.cls; cpFenjinEl.textContent = '当前：' + info.text; }
+    // v189：逐帧同步坐山判读（坐山二十四山·正五行·分金纳音五行，供与仙命纳音比对）
+    const sit = faceSitInfo(avg);
+    if (cpSitEl){ cpSitEl.className = 'cp-sit ' + sit.cls; cpSitEl.textContent = sit.text; }
+    // v188：已有来龙数据时，逐帧追加朝向与来龙关系七项判读（无来龙则仅分金）
+    const rel = faceLaiRelation(avg);
+    renderCpRel(cpRelEl, rel);
     const curEl = document.getElementById('faceMeasureCur');
-    if (curEl) curEl.textContent = '当前：' + info.text;
+    if (curEl) curEl.textContent = '当前：' + info.text + '｜' + sit.text + (rel.hasLai ? '｜' + rel.summary : '');
   };
   const cpStop = () => {
     cp.running = false; cp.got = false; cp.samples = [];
@@ -4004,6 +4117,8 @@ function buildPanel(){
     window.removeEventListener('deviceorientation', cpOnOrientation);
     overlay.classList.add('hidden');
     if (cpFenjinEl){ cpFenjinEl.className = 'cp-fenjin'; cpFenjinEl.textContent = ''; }
+    if (cpSitEl){ cpSitEl.className = 'cp-sit'; cpSitEl.textContent = ''; }
+    renderCpRel(cpRelEl, { hasLai:false });
     if (cpCurSaved !== null){
       const curEl = document.getElementById('faceMeasureCur');
       if (curEl) curEl.textContent = cpCurSaved;
@@ -4014,6 +4129,8 @@ function buildPanel(){
   const openFaceCompass = async () => {
     cpCurSaved = document.getElementById('faceMeasureCur')?.textContent || '';
     if (cpFenjinEl){ cpFenjinEl.className = 'cp-fenjin'; cpFenjinEl.textContent = ''; }
+    if (cpSitEl){ cpSitEl.className = 'cp-sit'; cpSitEl.textContent = ''; }
+    renderCpRel(cpRelEl, { hasLai:false });
     // iOS 13+ 必须在用户手势中请求权限
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
       try{
@@ -8473,7 +8590,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v187 · 2026-12-27';
+const APP_VER = 'v189 · 2026-12-27';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
