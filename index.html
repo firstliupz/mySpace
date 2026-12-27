@@ -388,8 +388,11 @@
   .chuan-input .at-select{flex:0 0 auto; min-width:0; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .chuan-input .at-select#selChuanMountain{flex:0 0 auto; min-width:0; max-width:80px;}
   .chuan-input .at-select#selChuanDragon{flex:0 0 auto; min-width:0; max-width:96px;}
-  .chuan-input .at-select#selToudiGroup{flex:0 0 auto; min-width:0; max-width:104px;}
-  .chuan-input .at-select#selToudiDragon{flex:0 0 auto; min-width:0; max-width:112px;}
+  /* v194：透地「乘气线」行参照穿山「来龙入首」行收窄——两级下拉 80/88 + 收紧间距与按钮内边距，360px 单行不溢出（原 104/112 时实时获取按钮被裁掉一半） */
+  .chuan-input .at-select#selToudiGroup{flex:0 0 auto; min-width:0; max-width:80px;}
+  .chuan-input .at-select#selToudiDragon{flex:0 0 auto; min-width:0; max-width:88px;}
+  .chuan-input .chuan-ctl.td-row{gap:4px;}   /* 透地乘气线行：间距收紧；不覆盖 overflow-x:auto，320px 等极窄屏仍可横滑兜底（与穿山行一致） */
+  .chuan-input .chuan-ctl.td-row .at-btn{padding:4px 5px;}
   .chuan-input .at-select#selShuikouInline{flex:0 0 auto; min-width:0; max-width:88px;}   /* 走口行：下拉收窄，配合单行不溢出 */
   .chuan-input .at-select#selFaceMeasure{flex:0 0 auto; min-width:0; max-width:130px;}
   .chuan-input .chuan-ctl.sk-row{overflow:visible; gap:4px;}   /* 走口行：整行自然放下，不用横向滚动条；间距收紧 */
@@ -1711,6 +1714,39 @@ const TOUDI_DRAGONS = (() => {
 function tdDragonOfDeg(deg){ return TOUDI_DRAGONS[tdSlotOfDeg(deg)]; }
 function tdDragonCenter(j){ return (TD_START + TD_STEP * j + TD_STEP / 2) % 360; }
 function tdSlotsOfGroup(gi){ const b = gi * 5; return [b, b + 1, b + 2, b + 3, b + 4]; }
+/* 透地六十龙判读（单一数据源，与穿山 chuanInfoOfDeg 同构）
+   《罗经透解》第十三层：「经盘内载有正字二十四位，合二十四山正气脉入首为珠宝；载有十二个五字为火坑；
+   二十四位三七龙为差错空亡。」——每双山组（30°）排五子气：三七·正·五·正·七三；
+   阳支组（子寅辰午申戌）用甲丙戊庚壬、阴支组（丑卯巳未酉亥）用乙丁己辛癸，故干支阴阳即组之阴阳；
+   组内第 1·2 位压双山前山、第 3 位压两山正缝（slotName『某缝』）、第 4·5 位压双山后山；
+   按《罗经透解》透地审八尺乘气不入立向，故本判读不排十二长生。 */
+function toudiInfoOfDeg(deg){
+  const dr = tdDragonOfDeg(deg), g = SS_GROUPS[dr.gi];
+  const dg = normalizeDeg(deg), rg = `${dr.s}–${dr.e}°`;
+  const seam = (dr.p === 2);                                       // 第 3 位居两山正缝
+  const placeShort = seam ? `${g.members[0]}${g.members[1]}缝` : `${dr.slotName}山`;
+  const placeFull = seam ? `${g.members[0]}${g.members[1]}缝（跨${g.members[0]}·${g.members[1]}两山交界）`
+                         : `${dr.slotName}山（${PALACE_OF[dr.slotName]}宫）`;
+  const col = dr.kind === '珠宝' ? '#15803d' : (dr.kind === '火坑' ? '#dc2626' : '#ea580c');
+  const yy = dr.yang ? '阳顺' : '阴逆';
+  return {
+    dr, deg:dg, rg, seam, place:placeFull, placeShort, group:g.name,
+    kind:dr.kind, mark:dr.mark, wuqi:dr.wuqi, wx:dr.wx, el:dr.el, yang:dr.yang, yy, col,
+    text: `当前：${placeFull} · ${dr.jiazi}（${rg} · 实测 ${dg.toFixed(1)}°）· ${dr.kind}（${dr.mark}）· ${dr.wuqi} · 纳音${dr.wx} · ${yy} · ${g.name}宫`,
+    short: `${placeShort} · ${dr.jiazi}（${dr.kind}·${dr.mark}·${dr.wuqi}·纳音${dr.wx}·${yy}）`
+  };
+}
+function tdDragonLabel(j){                       // 透地下拉选项文案「甲子（三七·差错·金·337.5–343.5°）」
+  const dr = TOUDI_DRAGONS[j], rg = `${dr.s}–${dr.e}°`;
+  return `${dr.jiazi}（${dr.mark}·${dr.kind === '差错空亡' ? '差错' : dr.kind}·${dr.wx}·${rg}）`;
+}
+/* 测量弹窗副标题（v193）：整体按吉凶着色（珠宝绿／火坑红／空亡橙），与选项区提示同源配色；col 省略即复原默认色 */
+function setCompassSub(el, txt, col){
+  if (!el) return;
+  el.textContent = txt;
+  el.style.color = col || '';
+  el.style.fontWeight = col ? '700' : '';
+}
 
 /* ===== 年九宫飞星（中心区显示） =====
    以「年五黄所落宫」为锚；其余八星依洛书顺飞顺序排布，
@@ -3538,7 +3574,7 @@ function buildRuleToggles(){
         }
         if (group.title === '格龙' && onId === 'toudi'){   // 透地六十龙：穴后八尺乘气线（十二双山组 → 该组五子气 两级级联）+ 实时获取
           const cw = document.createElement('div'); cw.className = 'chuan-input';
-          cw.innerHTML = '<div class="chuan-ctl">' +
+          cw.innerHTML = '<div class="chuan-ctl td-row">' +
             '<label class="chuan-lbl">乘气线</label>' +
             '<select id="selToudiGroup" class="at-select">' +
             '<option value="">（未指定）</option>' +
@@ -3553,10 +3589,7 @@ function buildRuleToggles(){
           const dSel = cw.querySelector('#selToudiDragon');
           const curT = (state.toudiDeg !== undefined && state.toudiDeg !== null) ? tdDragonOfDeg(state.toudiDeg).idx : null;
           const curG = (curT !== null) ? TOUDI_DRAGONS[curT].gi : null;
-          const tdLabel = (d) => {   // 「甲子（三七·差错·金·337.5–343.5°）」
-            const dr = TOUDI_DRAGONS[d], rg = `${dr.s}–${dr.e}°`;
-            return `${dr.jiazi}（${dr.mark}·${dr.kind === '差错空亡' ? '差错' : dr.kind}·${dr.wx}·${rg}）`;
-          };
+          const tdLabel = tdDragonLabel;   // 「甲子（三七·差错·金·337.5–343.5°）」单一数据源
           const fillToudi = (gi) => {
             if (gi === '' || gi === null || gi === undefined || isNaN(gi)){ dSel.innerHTML = '<option value="">（先选双山组）</option>'; return; }
             dSel.innerHTML = tdSlotsOfGroup(+gi).map(d => `<option value="${d}">${tdLabel(d)}</option>`).join('');
@@ -3787,15 +3820,15 @@ function updateChuanCur(){
   elc.style.fontWeight = '700';
 }
 
-/* 透地六十龙当前乘气线判读（选项区「乘气线」行下方）：按测定度数判珠宝／火坑／差错空亡、杨公五气与纳音五行，不排十二长生 */
+/* 透地六十龙当前乘气线判读（选项区「乘气线」行下方）：按测定度数判珠宝／火坑／差错空亡、杨公五气、纳音五行与阴阳顺逆，不排十二长生 */
 function updateToudiCur(){
   const elc = document.getElementById('toudiCur');
   if (!elc) return;
   const deg = state.toudiDeg;
   if (deg === undefined || deg === null){ elc.textContent = ''; elc.style.color = ''; elc.style.fontWeight = ''; return; }
-  const dr = tdDragonOfDeg(deg);
-  elc.textContent = `当前：${dr.group} · ${dr.jiazi}（${dr.s}–${dr.e}° · 实测 ${normalizeDeg(deg).toFixed(1)}°）· ${dr.kind}（${dr.mark}）· ${dr.wuqi} · 纳音${dr.wx}`;
-  elc.style.color = dr.kind === '珠宝' ? '#15803d' : (dr.kind === '火坑' ? '#dc2626' : '#ea580c');
+  const info = toudiInfoOfDeg(deg);                      // v193：与穿山同构的完整判读（山位·宫位·干支·度区间·字记·五气·纳音·阴阳）
+  elc.textContent = info.text;
+  elc.style.color = info.col;
   elc.style.fontWeight = '700';
 }
 
@@ -4131,11 +4164,12 @@ function naShuiJudge(deg, rid){
                     : (state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0);
   return naShuiJudgeAt(xsMountIdxOf(deg, dev), rid);
 }
-function naShuiJudgeHtml(j){
+function naShuiJudgeHtml(j, noRelHead){
   if (!j) return '';
   let h = `<div class="xs-judge-line" data-k="state"><span class="xs-jl-tag">${j.tag}</span>${j.stateHtml}</div>`;
   if (j.items.length){
-    h += `<div class="xs-judge-line" data-k="rel"><span class="xs-jl-tag">与向相配（后天八卦）：</span>共 ${j.items.length} 项符合</div>`;
+    // v195：测量弹窗（实时获取界面）不显示「与向相配（后天八卦）：共 X 项符合」这一行，只列符合项；选项区（下方判读）仍保留该摘要行
+    if (!noRelHead) h += `<div class="xs-judge-line" data-k="rel"><span class="xs-jl-tag">与向相配（后天八卦）：</span>共 ${j.items.length} 项符合</div>`;
     h += j.items.map(x => `<div class="xs-judge-line" data-k="rel-${x.k}">· ${x.text}</div>`).join('');
   }
   return h;
@@ -4342,23 +4376,23 @@ function buildPanel(){
     else if (typeof e.alpha === 'number'){ h = (360 - e.alpha) % 360; if (window.screen && screen.orientation && screen.orientation.angle) h = (h + screen.orientation.angle) % 360; }
     if (h === null) return;
     chuanCp.got = true; chuanCp.samples.push(h); if (chuanCp.samples.length > 8) chuanCp.samples.shift();
-    const avg = chuanCpAvg();
+    const avg = chuanCpAvg(), info = chuanInfoOfDeg(avg);
     chuanCpDegEl.textContent = Math.round(avg) + '°';
-    chuanCpSubEl.textContent = chuanInfoOfDeg(avg).short;
+    setCompassSub(chuanCpSubEl, info.short, info.col);   // v193：按吉凶着色（珠宝绿／火坑红／空亡橙）
   };
   const chuanCpStop = () => { chuanCp.running = false; chuanCp.got = false; chuanCp.samples = []; if (chuanCp.timer){ clearTimeout(chuanCp.timer); chuanCp.timer = null; } window.removeEventListener('deviceorientation', chuanCpOnOri); chuanOverlay.classList.add('hidden'); };
   // btnChuanCompass 为 buildRuleToggles 动态创建（仅格龙选中穿山七十二龙时存在），故在此仅暴露打开函数，由 buildRuleToggles 绑定
   window.__openChuanCompass = async () => {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
-      try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ chuanOverlay.classList.remove('hidden'); chuanCpDegEl.textContent = '--°'; chuanCpSubEl.textContent = '未授权指南针权限（请在设置中允许）'; return; } }
-      catch(err){ chuanOverlay.classList.remove('hidden'); chuanCpDegEl.textContent = '--°'; chuanCpSubEl.textContent = '无法请求指南针权限，请重试'; return; }
-    } else if (!('ondeviceorientation' in window)){ chuanOverlay.classList.remove('hidden'); chuanCpDegEl.textContent = '--°'; chuanCpSubEl.textContent = '当前浏览器不支持指南针'; return; }
-    chuanCp.running = true; chuanCp.got = false; chuanCp.samples = []; chuanCpDegEl.textContent = '--°'; chuanCpSubEl.textContent = '等待传感器数据…'; chuanOverlay.classList.remove('hidden');
+      try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ chuanOverlay.classList.remove('hidden'); chuanCpDegEl.textContent = '--°'; setCompassSub(chuanCpSubEl, '未授权指南针权限（请在设置中允许）'); return; } }
+      catch(err){ chuanOverlay.classList.remove('hidden'); chuanCpDegEl.textContent = '--°'; setCompassSub(chuanCpSubEl, '无法请求指南针权限，请重试'); return; }
+    } else if (!('ondeviceorientation' in window)){ chuanOverlay.classList.remove('hidden'); chuanCpDegEl.textContent = '--°'; setCompassSub(chuanCpSubEl, '当前浏览器不支持指南针'); return; }
+    chuanCp.running = true; chuanCp.got = false; chuanCp.samples = []; chuanCpDegEl.textContent = '--°'; setCompassSub(chuanCpSubEl, '等待传感器数据…'); chuanOverlay.classList.remove('hidden');
     window.addEventListener('deviceorientation', chuanCpOnOri);
-    chuanCp.timer = setTimeout(() => { if (chuanCp.running && !chuanCp.got) chuanCpSubEl.textContent = '未收到传感器数据（桌面浏览器或无指南针的设备）'; }, 8000);
+    chuanCp.timer = setTimeout(() => { if (chuanCp.running && !chuanCp.got) setCompassSub(chuanCpSubEl, '未收到传感器数据（桌面浏览器或无指南针的设备）'); }, 8000);
   };
   document.getElementById('chuanCpConfirm').addEventListener('click', () => {
-    if (!chuanCp.got || !chuanCp.samples.length){ chuanCpSubEl.textContent = '尚未读到稳定度数，请稍候'; return; }
+    if (!chuanCp.got || !chuanCp.samples.length){ setCompassSub(chuanCpSubEl, '尚未读到稳定度数，请稍候'); return; }
     const deg = chuanCpAvg(); chuanCpStop();
     const snapped = Math.round(deg * 1000) / 1000;   // 规整到 0.001°（容差指南针浮点边界，避免恰好 5° 整数倍时落到前一条龙）
     state.chuanDeg = snapped;   // 保留指南针精确度数（穿山每龙 5°，比 24 山中心更精细）
@@ -4388,22 +4422,22 @@ function buildPanel(){
     else if (typeof e.alpha === 'number'){ h = (360 - e.alpha) % 360; if (window.screen && screen.orientation && screen.orientation.angle) h = (h + screen.orientation.angle) % 360; }
     if (h === null) return;
     toudiCp.got = true; toudiCp.samples.push(h); if (toudiCp.samples.length > 8) toudiCp.samples.shift();
-    const avg = toudiCpAvg(), dr = tdDragonOfDeg(avg);
+    const avg = toudiCpAvg(), info = toudiInfoOfDeg(avg);
     toudiCpDegEl.textContent = Math.round(avg) + '°';
-    toudiCpSubEl.textContent = `${dr.group} · ${dr.jiazi}（${dr.mark}·${dr.kind}·${dr.wx}）`;
+    setCompassSub(toudiCpSubEl, info.short, info.col);   // v193：完整提示（山位·字记·五气·纳音·阴阳）＋吉凶着色
   };
   const toudiCpStop = () => { toudiCp.running = false; toudiCp.got = false; toudiCp.samples = []; if (toudiCp.timer){ clearTimeout(toudiCp.timer); toudiCp.timer = null; } window.removeEventListener('deviceorientation', toudiCpOnOri); toudiOverlay.classList.add('hidden'); };
   window.__openToudiCompass = async () => {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
-      try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '未授权指南针权限（请在设置中允许）'; return; } }
-      catch(err){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '无法请求指南针权限，请重试'; return; }
-    } else if (!('ondeviceorientation' in window)){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '当前浏览器不支持指南针'; return; }
-    toudiCp.running = true; toudiCp.got = false; toudiCp.samples = []; toudiCpDegEl.textContent = '--°'; toudiCpSubEl.textContent = '等待传感器数据…'; toudiOverlay.classList.remove('hidden');
+      try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; setCompassSub(toudiCpSubEl, '未授权指南针权限（请在设置中允许）'); return; } }
+      catch(err){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; setCompassSub(toudiCpSubEl, '无法请求指南针权限，请重试'); return; }
+    } else if (!('ondeviceorientation' in window)){ toudiOverlay.classList.remove('hidden'); toudiCpDegEl.textContent = '--°'; setCompassSub(toudiCpSubEl, '当前浏览器不支持指南针'); return; }
+    toudiCp.running = true; toudiCp.got = false; toudiCp.samples = []; toudiCpDegEl.textContent = '--°'; setCompassSub(toudiCpSubEl, '等待传感器数据…'); toudiOverlay.classList.remove('hidden');
     window.addEventListener('deviceorientation', toudiCpOnOri);
-    toudiCp.timer = setTimeout(() => { if (toudiCp.running && !toudiCp.got) toudiCpSubEl.textContent = '未收到传感器数据（桌面浏览器或无指南针的设备）'; }, 8000);
+    toudiCp.timer = setTimeout(() => { if (toudiCp.running && !toudiCp.got) setCompassSub(toudiCpSubEl, '未收到传感器数据（桌面浏览器或无指南针的设备）'); }, 8000);
   };
   document.getElementById('toudiCpConfirm').addEventListener('click', () => {
-    if (!toudiCp.got || !toudiCp.samples.length){ toudiCpSubEl.textContent = '尚未读到稳定度数，请稍候'; return; }
+    if (!toudiCp.got || !toudiCp.samples.length){ setCompassSub(toudiCpSubEl, '尚未读到稳定度数，请稍候'); return; }
     const deg = toudiCpAvg(); toudiCpStop();
     const snapped = Math.round(deg * 1000) / 1000;
     state.toudiDeg = snapped;   // 保留指南针精确度数（透地每龙 6°）
@@ -4412,8 +4446,7 @@ function buildPanel(){
     if (gSel){
       gSel.value = String(gi);
       if (dSel){
-        dSel.innerHTML = tdSlotsOfGroup(gi).map(dd => { const dr = TOUDI_DRAGONS[dd], rg = `${dr.s}–${dr.e}°`;
-          return `<option value="${dd}">${dr.jiazi}（${dr.mark}·${dr.kind === '差错空亡' ? '差错' : dr.kind}·${dr.wx}·${rg}）</option>`; }).join('');
+        dSel.innerHTML = tdSlotsOfGroup(gi).map(dd => `<option value="${dd}">${tdDragonLabel(dd)}</option>`).join('');
         dSel.value = String(d);
       }
     }
@@ -4477,7 +4510,7 @@ function buildPanel(){
     const wi = xsMountIdxOf(avg, dev), wm = MOUNTAINS[wi];                        // 与判读同源：偏转后之山
     shuikouCpDegEl.textContent = Math.round(avg) + '°';
     shuikouCpSubEl.textContent = `${wm}山（${PALACE_OF[wm]}宫 · ${nsRangeTxt(wi, dev)}）`;
-    if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读
+    if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg), true);   // v192：逐帧实时判读；v195：弹窗不出「与向相配…共X项符合」摘要行
   };
   const shuikouCpStop = () => { shuikouCp.running = false; shuikouCp.got = false; shuikouCp.samples = []; if (shuikouCp.timer){ clearTimeout(shuikouCp.timer); shuikouCp.timer = null; } window.removeEventListener('deviceorientation', shuikouCpOnOri); shuikouOverlay.classList.add('hidden'); if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = ''; };
   window.__openShuikouCompass = async () => {
@@ -4558,7 +4591,7 @@ function buildPanel(){
     const wi = xsMountIdxOf(avg, dev), wm = MOUNTAINS[wi];                        // 与判读同源：偏转后（默认天盘缝针）之山
     nsCpDegEl.textContent = Math.round(avg) + '°';
     nsCpSubEl.textContent = `${wm}山（${PALACE_OF[wm]}宫 · ${nsRangeTxt(wi, dev)}）`;
-    if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读（水状态＋与向关系）
+    if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg), true);   // v192：逐帧实时判读（水状态＋与向关系）；v195：弹窗不出「与向相配…共X项符合」摘要行
   };
   const nsCpStop = () => { nsCp.running = false; nsCp.got = false; nsCp.samples = []; if (nsCp.timer){ clearTimeout(nsCp.timer); nsCp.timer = null; } window.removeEventListener('deviceorientation', nsCpOnOri); nsOverlay.classList.add('hidden'); if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = ''; };
   window.__openNsMeasureCompass = async () => {
@@ -8755,7 +8788,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v192 · 2026-12-27';
+const APP_VER = 'v195 · 2026-12-27';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
