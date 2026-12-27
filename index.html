@@ -421,6 +421,16 @@
   .xs-xiu-info b{color:#0f172a;}
   .xs-judge-line{margin-top:3px; padding-top:3px; border-top:1px dashed #e8edf3;}
   .xs-judge-line .xs-jl-tag{font-weight:800; color:#0f172a;}
+  .xs-judge-line .xs-ji{font-weight:700;}   /* 消砂判读：吉凶着色（吉绿/凶红） */
+  .xs-judge-line .xs-ji.ok{color:#16a34a;}
+  .xs-judge-line .xs-ji.no{color:#dc2626;}
+  .xs-judge-line.xs-judge-miss{color:#94a3b8;}   /* 无来龙数据时不判 */
+  .cp-judge{font-size:12.5px; line-height:1.55; text-align:left; word-break:break-word; color:#334155;
+    background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; margin:0 0 14px;
+    max-height:46vh; overflow:auto;}
+  .cp-judge:empty{display:none;}
+  .cp-judge .xs-judge-line:first-child{border-top:none; padding-top:0; margin-top:0;}
+  .cp-judge .xs-judge-line{border-top:1px dashed #e2e8f0;}
   .xs-sanliu-info{font-size:12.5px; line-height:1.6; padding:2px 4px 8px; color:#334155; white-space:normal; word-break:break-word;}   /* 消砂：三吉六秀文字判定（实测后显示一行） */
   .annual-test{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin:0;
     padding:8px 10px; background:#f4f6f8; border:1px solid var(--border); border-radius:8px; font-size:13px;}
@@ -928,6 +938,7 @@
     <p class="cp-hint" id="shuikouCpHint">请将手机屏幕朝上放平，机身指向水口（水流去处）方向</p>
     <div class="cp-big" id="shuikouCpDeg">--°</div>
     <div class="cp-sub" id="shuikouCpSub">等待传感器数据…</div>
+    <div class="cp-judge" id="shuikouCpJudge"></div>
     <div class="cp-actions">
       <button type="button" id="shuikouCpCancel" class="at-btn">取消</button>
       <button type="button" id="shuikouCpConfirm" class="at-btn cp-ok">确认</button>
@@ -942,6 +953,7 @@
     <p class="cp-hint" id="xsCpHint">请将手机屏幕朝上放平，机身指向砂峰（周围山体/建筑物）方向</p>
     <div class="cp-big" id="xsCpDeg">--°</div>
     <div class="cp-sub" id="xsCpSub">等待传感器数据…</div>
+    <div class="cp-judge" id="xsCpJudge"></div>
     <div class="cp-actions">
       <button type="button" id="xsCpCancel" class="at-btn">取消</button>
       <button type="button" id="xsCpConfirm" class="at-btn cp-ok">确认</button>
@@ -970,6 +982,7 @@
     <p class="cp-hint" id="nsMeasureCpHint">请将手机屏幕朝上放平，机身指向所测水法方位（来水/去水）方向</p>
     <div class="cp-big" id="nsMeasureCpDeg">--°</div>
     <div class="cp-sub" id="nsMeasureCpSub">等待传感器数据…</div>
+    <div class="cp-judge" id="nsMeasureCpJudge"></div>
     <div class="cp-actions">
       <button type="button" id="nsMeasureCpCancel" class="at-btn">取消</button>
       <button type="button" id="nsMeasureCpConfirm" class="at-btn cp-ok">确认</button>
@@ -3610,7 +3623,8 @@ function buildRuleToggles(){
             '<button type="button" id="btnDevMinus" class="at-btn dev-step">−</button>' +
             '<span id="shuikouDevVal" class="dev-val">+7.5°</span>' +
             '<button type="button" id="btnDevPlus" class="at-btn dev-step">+</button>' +
-            '</div>';
+            '</div>' +
+            '<div id="shuikouInfo" class="xs-xiu-info"></div>';
           body.appendChild(cw);
           const skSel = cw.querySelector('#selShuikouInline');
           skSel.value = (state.shuikou === undefined ? '' : state.shuikou);     // 默认「未指定」；下拉亦可作为「直接选山」手动覆盖
@@ -3669,7 +3683,8 @@ function buildRuleToggles(){
             '<button type="button" id="btnNsMeasureDevMinus" class="at-btn dev-step">−</button>' +
             '<span id="nsMeasureDevVal" class="dev-val">+7.5°</span>' +
             '<button type="button" id="btnNsMeasureDevPlus" class="at-btn dev-step">+</button>' +
-            '</div>';
+            '</div>' +
+            '<div id="nsMeasureInfo" class="xs-xiu-info"></div>';
           body.appendChild(cw);
           const mEl = cw.querySelector('#nsMeasureMountain');
           const dgEl = cw.querySelector('#nsMeasureDeg');
@@ -3828,15 +3843,15 @@ function faceSitInfo(deg){
       : `${head} · 落在一百二十分金${fj.jiazi} · ${fj.level}（${fj.label}）· 纳音${ny}`
   };
 }
-/* ===== 实时测向：朝向与来龙关系判读（v188）=====
-   格龙未设来龙 → 仅一百二十分金；已有来龙 → 逐帧提示七项（①③仅符合时提示）：
+/* ===== 实时测向：朝向与来龙关系判读（v188；v190 定为「七项全为符合才提示」）=====
+   格龙未设来龙 → 仅向／坐判读；已有来龙 → 逐帧列出「符合」的项，**不满足者一律不提示**（无一项符合则整个关系框不出现，摘要亦不追加）：
    ① 后天八卦宫生成数「一六共宗、二七同道、三八为朋、四九为友」（《周易·系辞》「天一，地二；天三，地四；天五，地六；天七，地八；天九，地十」）；
    ② 后天八卦数合十（坎1＋离9、坤2＋艮8、震3＋兑7、巽4＋乾6）；
    ③ 夫妇相配（乾坤、震巽、坎离、艮兑；《周易·说卦》「天地定位，山泽通气，雷风相薄，水火不相射」）；
-   ④ 净阴净阳（先天八卦纳甲二十四山，清·胡国桢《罗经解定》，见 YIN_MTN）；
-   ⑤ 以来龙起翻卦掌，朝向落吉星（辅弼·贪狼·巨门·武曲·左辅·右弼）；
-   ⑥ 以来龙起排龙诀，朝向落吉星；
-   ⑦ 二十四山三合（隔七山、朝向在第八山：寅午戌／申子辰／巳酉丑／亥卯未）。 */
+   ④ 净阴净阳（先天八卦纳甲二十四山，清·胡国桢《罗经解定》，见 YIN_MTN）——仅「纯阴相配／纯阳相配」时提示，「阴阳相杂」不提示；
+   ⑤ 以来龙起翻卦掌，朝向落吉星（辅弼·贪狼·巨门·武曲·左辅·右弼）——仅吉方提示，凶方不提示；
+   ⑥ 以来龙起排龙诀，朝向落吉星——仅吉方提示，凶方不提示；
+   ⑦ 二十四山三合（隔七山、朝向在第八山：寅午戌／申子辰／巳酉丑／亥卯未）——仅三合时提示，「不合三合」不提示。 */
 const HOU_NUM = { '坎':1,'坤':2,'震':3,'巽':4,'乾':6,'兑':7,'艮':8,'离':9 };
 const GEN_WORD = { '16':'一六共宗','61':'一六共宗','27':'二七同道','72':'二七同道',
                    '38':'三八为朋','83':'三八为朋','49':'四九为友','94':'四九为友' };
@@ -3869,35 +3884,34 @@ function faceLaiRelation(deg){
   if (nl + nf === 10) items.push({ k:'ten', text:`合十（${lPal}${nl}＋${fPal}${nf}＝10）`, good:true });
   if (COUPLE_PAL[lPal] === fPal) items.push({ k:'couple', text:`夫妇相配（${lPal}·${fPal}）`, good:true });
   const yySame = YIN_MTN.has(lm) === YIN_MTN.has(fm);
-  items.push({ k:'yinyang', text:`净阴净阳：${yySame ? '纯' + (YIN_MTN.has(lm) ? '阴' : '阳') + '相配' : '阴阳相杂'}`, good:yySame });
+  if (yySame) items.push({ k:'yinyang', text:`净阴净阳：纯${YIN_MTN.has(lm) ? '阴' : '阳'}相配`, good:true });
   const tStar = tianfuTableOf(lm)[najiaPalaceOf(fm)], tGood = STAR_LUCK[tStar] === '吉';
-  items.push({ k:'tianfu', text:`翻卦掌：${tGood ? '吉方' : '凶方'}（${tStar}）`, good:tGood });
+  if (tGood) items.push({ k:'tianfu', text:`翻卦掌：吉方（${tStar}）`, good:true });
   const pStar = pailongTableOf(lm).starOf[fm], pGood = (STAR_LUCK[pStar] || '凶') === '吉';
-  items.push({ k:'pailong', text:`排龙诀：${pGood ? '吉方' : '凶方'}（${pStar}）`, good:pGood });
+  if (pGood) items.push({ k:'pailong', text:`排龙诀：吉方（${pStar}）`, good:true });
   const step = (fIdx - lIdx + 24) % 24, sg = SANHE_GROUPS.find(g => g.indexOf(lm) >= 0);
-  const sh = !!(sg && (step === 8 || step === 16));
-  items.push({ k:'sanhe', text: sh ? `三合（${sg.join('')}，隔七山朝第八山）` : `不合三合（${lm}山与${fm}山）`, good:sh });
-  const good = items.filter(x => x.good).length;
-  return { hasLai:true, laiM:lm, laiSrc:ori.src, laiDeg:ori.deg, items, good, bad:items.length - good,
-    summary: `来龙${lm}山（${ori.src}）：${items.map(x => x.text).join('；')}` };
+  if (sg && (step === 8 || step === 16)) items.push({ k:'sanhe', text:`三合（${sg.join('')}，隔七山朝第八山）`, good:true });
+  return { hasLai:true, laiM:lm, laiSrc:ori.src, laiDeg:ori.deg, items, good:items.length, bad:0,
+    summary: items.length ? `来龙${lm}山（${ori.src}）：${items.map(x => x.text).join('；')}` : '' };
 }
 /* 朝向测定当前值提示（选项区「立向」行下方）：向判读（二十四山·度数范围·一百二十分金）
    ＋坐山判读（二十四山·正五行·分金纳音五行，v189）＋已有来龙时附关系摘要 */
 function faceMeasureCurText(deg){
   const info = faceFenjinInfo(deg), sit = faceSitInfo(deg), rel = faceLaiRelation(deg);
-  return '当前：' + info.text + '｜' + sit.text + (rel.hasLai ? '｜' + rel.summary : '');
+  return '当前：' + info.text + '｜' + sit.text + (rel.hasLai && rel.summary ? '｜' + rel.summary : '');
 }
 function updateFaceMeasureCur(){
   const elc = document.getElementById('faceMeasureCur');
   if (!elc) return;
   elc.textContent = faceMeasureCurText(state.faceDeg);
 }
+/* 关系框渲染：v190 起仅列出「符合」的项；一项都无符合（或全无来龙）→ 整个框不显示 */
 function renderCpRel(el, rel){
   if (!el) return;
-  if (!rel.hasLai){ el.className = 'cp-rel'; el.innerHTML = ''; return; }
-  el.className = 'cp-rel' + (rel.bad === 0 ? ' all-good' : (rel.good === 0 ? ' all-bad' : ''));
-  el.innerHTML = `<div class="cp-rel-head">朝向与来龙关系 · 来龙${rel.laiM}山（${rel.laiSrc}）</div>` +
-    rel.items.map(x => `<div class="cp-rel-item ${x.good ? 'ok' : 'no'}">${x.text}</div>`).join('');
+  if (!rel.hasLai || !rel.items || !rel.items.length){ el.className = 'cp-rel'; el.innerHTML = ''; return; }
+  el.className = 'cp-rel all-good';
+  el.innerHTML = `<div class="cp-rel-head">与来龙相配（来龙${rel.laiM}山 · ${rel.laiSrc}）· 共 ${rel.items.length} 项符合</div>` +
+    rel.items.map(x => `<div class="cp-rel-item ok">${x.text}</div>`).join('');
 }
 
 // 走口「实测度数 + 偏转」→ 有效水口山。
@@ -3916,26 +3930,81 @@ function recomputeShuikou(){
   }
 }
 function updateShuikouCur(){
-  const elc = document.getElementById('shuikouCur');
-  if (!elc) return;
-  if (state.shuikou === undefined || state.shuikou === null){ elc.textContent = ''; return; }
+  const elc = document.getElementById('shuikouCur');                // 旧「当前水口」文本节点已移除（v111），有则写
+  const infoEl = document.getElementById('shuikouInfo');            // v192：走口判读（水口状态＋与向关系）
+  if (infoEl) infoEl.innerHTML = '';
+  if (state.shuikou === undefined || state.shuikou === null){ if (elc) elc.textContent = ''; return; }
   const skM = MOUNTAINS[state.shuikou];
   const dev = state.shuikouDevOn ? state.shuikouDev : 0;
   const degTxt = (state.shuikouDeg !== undefined && !isNaN(state.shuikouDeg)) ? `实测 ${Math.round(state.shuikouDeg * 10) / 10}°` : '未实测（直接选山）';
   const plate = dev === 0 ? '地盘' : `天盘偏转${(dev >= 0 ? '+' : '') + dev}°`;
-  elc.textContent = `当前水口：${skM}山（${PALACE_OF[skM]}宫） · ${degTxt} · ${plate}解读`;
+  if (elc) elc.textContent = `当前水口：${skM}山（${PALACE_OF[skM]}宫） · ${degTxt} · ${plate}解读`;
+  if (infoEl) infoEl.innerHTML = naShuiJudgeHtml(naShuiJudgeAt(state.shuikou, naShuiRuleId()));
 }
 
-function recomputeXiaoSha(){
-  if (state.xiaoShaDeg === undefined || state.xiaoShaDeg === null || isNaN(state.xiaoShaDeg)) return;   // 未实测：不改动现有 state.xiaoSha
-  const dev = state.xiaoShaDevOn ? state.xiaoShaDev : 0;          // 偏转关闭 → 地盘解读（dev=0）
-  const d = ((state.xiaoShaDeg % 360) + 360) % 360;              // 实测度数归一化到 [0,360)
+// 实测度数 + 偏转 → 砂峰所在山索引（纯函数，recomputeXiaoSha 与消砂四法判读同源）
+function nsRangeTxt(i, dev){                    // 偏转后之盘的山位度数范围（与 xsMountIdxOf 同算法；dev=0 即地盘 degRange）
+  const c = i * 15 + dev, lo = fmtDeg(c - 7.5), hi = fmtDeg(c + 7.5);
+  return lo > hi ? `${lo}°～${hi}°（跨0°）` : `${lo}°～${hi}°`;
+}
+function xsMountIdxOf(deg, dev){
+  const d = ((deg % 360) + 360) % 360;                           // 归一化到 [0,360)
   for (let i = 0; i < 24; i++){                                  // 遍历二十四山，套入重算后的范围（与走口同算法，仅默认偏转参数不同）
     const lo = ((i * 15 - 7.5 + dev) % 360 + 360) % 360;
     const hi = ((i * 15 + 7.5 + dev) % 360 + 360) % 360;
-    if (lo < hi){ if (d >= lo && d < hi){ state.xiaoSha = i; return; } }
-    else { if (d >= lo || d < hi){ state.xiaoSha = i; return; } }  // 跨 0° 的山（如 子山）
+    if (lo < hi){ if (d >= lo && d < hi) return i; }
+    else { if (d >= lo || d < hi) return i; }                    // 跨 0° 的山（如 子山）
   }
+  return degToIdx(d);
+}
+function recomputeXiaoSha(){
+  if (state.xiaoShaDeg === undefined || state.xiaoShaDeg === null || isNaN(state.xiaoShaDeg)) return;   // 未实测：不改动现有 state.xiaoSha
+  const dev = state.xiaoShaDevOn ? state.xiaoShaDev : 0;          // 偏转关闭 → 地盘解读（dev=0）
+  state.xiaoSha = xsMountIdxOf(state.xiaoShaDeg, dev);
+}
+/* ===== 消砂四法判读（v191）——以「当前已有的来龙（格龙）＋坐山（立向）」为基准，判实测度数所属砂峰吉凶 =====
+   ① 来龙翻卦：来龙纳甲宫起辅弼，砂峰纳甲宫落何星（天父翻卦九星序 辅·贪·巨·禄·文·廉·武·破，爻变 上中下中上中下；吉＝辅弼/贪狼/巨门/武曲，凶＝禄存/文曲/廉贞/破军，见 STAR_LUCK）；
+   ② 坐山翻卦：坐山（地盘，立向所定）纳甲宫起辅弼，砂峰纳甲宫落何星（同上表，单一数据源 tianfuTableOf / najiaPalaceOf）；
+   ③ 二十八宿：坐山宿本五行 vs 砂峰宿本五行（皆按原始度数直查二十八宿度盘，宿度盘无偏转，与既有口径一致）；
+   ④ 赖公拔砂：坐山（地盘）赖公二十四山五行 vs 砂峰（偏转后之盘，默认 -7.5° 人盘中针）赖公五行。
+   生克五砂以坐山（宿／赖公）为我、砂峰为客：生我＝生砂吉、同我＝旺砂吉、我克＝奴砂吉、我生＝泄砂凶、克我＝煞砂凶（xsShengKe）。
+   砂峰山取「实测度数＋偏转」所得山（与方位显示框一致）；来龙取 laiOrigin()（格龙来源，未设则本行不判）。 */
+function xiaoShaJudge(deg){
+  const raw = normalizeDeg(deg);
+  const dev = state.xiaoShaDevOn ? state.xiaoShaDev : 0;
+  const shaM = MOUNTAINS[xsMountIdxOf(raw, dev)];        // 砂峰山（偏转后，如人盘中针）
+  const shaRawM = MOUNTAINS[degToIdx(raw)];              // 砂峰山（地盘原始度数）
+  const sitDeg = normalizeDeg(state.faceDeg + 180), sitM = MOUNTAINS[degToIdx(sitDeg)];   // 坐山（地盘·立向所定）
+  const r = findXiu(raw), rec = RK_XIU_BY_N[r.n];
+  const sr = findXiu(sitDeg), sRec = RK_XIU_BY_N[sr.n];
+  const sitWx = xsWuXingOf(sr.n), shaWx = xsWuXingOf(r.n), xRel = xsShengKe(sitWx.el, shaWx.el);
+  const lSit = LAI_WUXING[sitM], lSha = LAI_WUXING[shaM], lRel = xsShengKe(lSit.el, lSha.el);
+  const shaPal = najiaPalaceOf(shaM), sitPal = najiaPalaceOf(sitM);
+  const ori = laiOrigin();
+  const jiHtml = s => `<span class="xs-ji ${s === '吉' ? 'ok' : 'no'}">${s}</span>`;
+  const lines = [];
+  if (ori){
+    const star = tianfuTableOf(ori.m)[shaPal], luck = STAR_LUCK[star] || '凶';
+    lines.push({ k:'laifan', tag:'来龙翻卦：',
+      html:`来龙${ori.m}山（${ori.src}）起翻卦掌 → 砂峰${shaM}山（纳甲${shaPal}宫）得${star} · ${jiHtml(luck)}`, ji:luck, star });
+  } else {
+    lines.push({ k:'laifan', tag:'来龙翻卦：', miss:true,
+      html:'未设来龙（格龙未测定来龙），本项不判', ji:'' });
+  }
+  const sStar = tianfuTableOf(sitM)[shaPal], sLuck = STAR_LUCK[sStar] || '凶';
+  lines.push({ k:'sitfan', tag:'坐山翻卦：',
+    html:`坐山${sitM}山（地盘·纳甲${sitPal}宫）起翻卦掌 → 砂峰${shaM}山（纳甲${shaPal}宫）得${sStar} · ${jiHtml(sLuck)}`, ji:sLuck, star:sStar });
+  lines.push({ k:'xiu', tag:'二十八宿：',
+    html:`坐山${sitM}(${sRec.f})，五行属${sitWx.label}；砂峰${shaRawM}(${rec.f})，五行属${shaWx.label}；${xRel.rel}-${xRel.sand}-${jiHtml(xRel.ji)}`, ji:xRel.ji, rel:xRel });
+  lines.push({ k:'lai', tag:'赖公拔砂：',
+    html:`坐山${sitM}，五行属${lSit.label}；砂峰${shaM}，五行属${lSha.label}；${lRel.rel}-${lRel.sand}-${jiHtml(lRel.ji)}`, ji:lRel.ji, rel:lRel });
+  return { raw, dev, shaM, shaRawM, sitM, sitPal, shaPal, ori,
+    xiu:{ r, rec, sr, sRec, sitWx, shaWx, rel:xRel }, lai:{ lSit, lSha, rel:lRel },
+    stars:{ laiFan: ori ? tianfuTableOf(ori.m)[shaPal] : '', sitFan: sStar }, lines };
+}
+function xiaoShaJudgeHtml(j){
+  return j.lines.map(l => `<div class="xs-judge-line${l.miss ? ' xs-judge-miss' : ''}" data-k="${l.k}">` +
+    `<span class="xs-jl-tag">${l.tag}</span>${l.html}</div>`).join('');
 }
 function updateXiaoShaDisplay(){
   const mEl = document.getElementById('xsMountain');
@@ -3950,29 +4019,14 @@ function updateXiaoShaDisplay(){
   if (dvChk) dvChk.checked = !!state.xiaoShaDevOn;
   const dvVal = document.getElementById('xsDevVal');
   if (dvVal) dvVal.textContent = (state.xiaoShaDev >= 0 ? '+' : '') + state.xiaoShaDev + '°';
-  // 星宿：坐山与砂峰均按原始度数（不经偏转）直查二十八宿度盘；以「二十八宿本五行」与「赖公二十四山五行」各作一行生克判定
+  // 星宿：坐山与砂峰均按原始度数（不经偏转）直查二十八宿度盘；v191 起改为消砂四法判读（来龙翻卦·坐山翻卦·二十八宿·赖公拔砂）
   if (xiuEl){
     if (state.xiaoShaDeg === undefined || isNaN(state.xiaoShaDeg)){ xiuEl.innerHTML = ''; }
     else {
-      const r = findXiu(state.xiaoShaDeg), rec = RK_XIU_BY_N[r.n];
-      const sitM = MOUNTAINS[state.sit], shaM = (state.xiaoSha !== undefined) ? MOUNTAINS[state.xiaoSha] : '';
-      const shaRawM = MOUNTAINS[degToIdx(normalizeDeg(state.xiaoShaDeg))];   // 二十八宿行按原始度数取地盘山名，不随人盘偏转
-      const sr = findXiu(normalizeDeg(state.faceDeg + 180)), sRec = RK_XIU_BY_N[sr.n];
-      const sitWx = xsWuXingOf(sr.n), shaWx = xsWuXingOf(r.n), xRel = xsShengKe(sitWx.el, shaWx.el);
-      const lSit = LAI_WUXING[sitM], lSha = LAI_WUXING[shaM];
-      const lRel = (lSit && lSha) ? xsShengKe(lSit.el, lSha.el) : null;
-      const jiHtml = ji => '<span style="color:' + (ji === '吉' ? '#16a34a' : '#dc2626') + ';font-weight:700">' + ji + '</span>';
-      const xiuLine = '<div class="xs-judge-line"><span class="xs-jl-tag">二十八宿：</span>' +
-        '坐山' + sitM + '(' + sRec.f + ')，五行属' + sitWx.label + '；砂峰' + shaRawM + '(' + rec.f + ')，五行属' + shaWx.label + '；' +
-        xRel.rel + '-' + xRel.sand + '-' + jiHtml(xRel.ji) + '</div>';
-      const laiLine = lRel
-        ? '<div class="xs-judge-line"><span class="xs-jl-tag">赖公拔砂：</span>' +
-          '坐山' + sitM + '，五行属' + lSit.label + '；砂峰' + shaM + '，五行属' + lSha.label + '；' +
-          lRel.rel + '-' + jiHtml(lRel.ji) + '</div>'
-        : '';
+      const j = xiaoShaJudge(state.xiaoShaDeg), r = j.xiu.r;
       xiuEl.innerHTML =
-        '测得 ' + (Math.round(state.xiaoShaDeg * 10) / 10) + '° → <b>' + rec.f + '</b>（' + rec.x + '）　度盘范围：' + dms2(r.start) + ' – ' + dms2(r.end) + '　古度：' + r.arc +
-        xiuLine + laiLine;
+        '测得 ' + (Math.round(state.xiaoShaDeg * 10) / 10) + '° → <b>' + j.xiu.rec.f + '</b>（' + j.xiu.rec.x + '）　度盘范围：' + dms2(r.start) + ' – ' + dms2(r.end) + '　古度：' + r.arc +
+        xiaoShaJudgeHtml(j);
     }
   }
   // 三吉六秀判定：以「方位显示框」所示山（含偏转，即拨砂所用中针山）对照三吉六秀；与星宿（原始度数、无偏转）互不干扰
@@ -3989,6 +4043,102 @@ function updateXiaoShaDisplay(){
         '<span style="color:' + vColor + ';font-weight:700">' + verdict + '</span>';
     }
   }
+}
+
+/* ===== 纳水测量实时判读（v192）：所测之水（或水口）在本水法下的状态 ＋ 与向的关系 =====
+   · 水（水口）所在山＝实测度数 + 偏转（纳水测量默认 +7.5° 天盘缝针；走口同）→ 天盘二十四山（xsMountIdxOf，与方位显示框同一算法）；
+   · 「本水法状态」一律现算各规则 evaluate() 取同一张表（单一数据源，禁止另立对照表）：
+       · 辅星水法（dimu）     —— 向山纳甲宫起辅弼（地母翻卦），水山纳甲宫落星 → STAR_LUCK 定吉凶；
+       · 纳甲水法（fuxing）   —— 水山纳甲宫按洛书数取九星（固定表·不依向）；
+       · 向上起长生三法        —— 以向定局／定长生，水山所落**双山宫**之十二长生名（长生·帝旺宜来，墓·绝宜去，病·死凶）；
+       · 水口起长生两法（走口）—— 以**候选水口**定局（临时置 state.shuikou 现算后还原），水口所落双山宫之十二长生名（墓·绝宜为水口）；
+   · 「与向关系」补充在后天八卦层面（恒以「水山 vs 向山」）：一六共宗／二七同道／三八为朋／四九为友（生成数）、
+     合十（洛书数相合为十）、夫妇相配（乾坤·震巽·坎离·艮兑）、净阴净阳（YIN_MTN 同阴同阳）——
+     沿用 v190 口径：**符合才提示，不满足不提示**。 */
+const NS_RULE_IDS = ['dimu','changsheng_face','changsheng_kou_gu','shuangshan_changsheng','xiangshang_shun_changsheng','xiangshang_changsheng','fuxing'];
+function naShuiRuleId(){ return NS_RULE_IDS.filter(id => state.rules[id])[0] || null; }
+function nsJiTag(txt, cls){ return `<span class="xs-ji ${cls}">${txt}</span>`; }
+function nsRelItems(wm, fm){                      // 后天八卦层面：水山 vs 向山（只列符合项）
+  const wPal = PALACE_OF[wm], fPal = PALACE_OF[fm];
+  const nw = HOU_NUM[wPal], nf = HOU_NUM[fPal];
+  const items = [];
+  const gen = GEN_WORD[String(nw) + String(nf)];
+  if (gen) items.push({ k:'gen', text:`${gen}（${wPal}${nw}·${fPal}${nf}）` });
+  if (nw + nf === 10) items.push({ k:'ten', text:`合十（${wPal}${nw}＋${fPal}${nf}＝10）` });
+  if (COUPLE_PAL[wPal] === fPal) items.push({ k:'couple', text:`夫妇相配（${wPal}·${fPal}）` });
+  if (YIN_MTN.has(wm) === YIN_MTN.has(fm)) items.push({ k:'yinyang', text:`净阴净阳：纯${YIN_MTN.has(wm) ? '阴' : '阳'}相配（水${wm}·向${fm}）` });
+  return items;
+}
+function naShuiJudgeAt(wi, rid){
+  rid = rid || naShuiRuleId();
+  if (!rid) return null;
+  const rule = Rules.byId[rid];
+  if (!rule) return null;
+  const isKou = (rid === 'changsheng_face' || rid === 'changsheng_kou_gu');
+  const wm = MOUNTAINS[wi], sit = state.sit, face = opposite(sit), fm = MOUNTAINS[face];
+  const ctx = { sit, face, sitPalace: PALACE_OF[MOUNTAINS[sit]], facePalace: PALACE_OF[fm] };
+  const savedK = state.shuikou;
+  if (isKou) state.shuikou = wi;                  // 走口两法按「候选水口」现算（同步，随后还原）
+  let evs = [];
+  try { evs = rule.evaluate(ctx) || []; } finally { if (isKou) state.shuikou = savedK; }
+  const wPal = najiaPalaceOf(wm), fPal = najiaPalaceOf(fm), pair = SHUANGSHAN_PAIR[wm];
+  let phase = '', stateHtml = '';
+  if (rid === 'dimu' || rid === 'fuxing'){        // 九星类：辅星水法（向起）／纳甲水法（固定）
+    const e = evs.find(x => x.kind === 'flip-mtn' && x.m === wm);
+    const star = e ? e.star : '', luck = e ? (e.luck || STAR_LUCK[star] || '') : '';
+    const good = luck === '吉';
+    const tail = good ? '（吉星宜来水）' : '（凶星宜去水）';
+    stateHtml = (rid === 'dimu')
+      ? `向${fm}山（纳甲${fPal}宫）起辅弼 → 水在${wm}山（纳甲${wPal}宫）得${star} · ${nsJiTag(luck, good ? 'ok' : 'no')}${tail}`
+      : `水在${wm}山（纳甲${wPal}宫·洛书${HOU_NUM[wPal]}数）得${star} · ${nsJiTag(luck, good ? 'ok' : 'no')}${tail}（固定表·不依向）`;
+  } else {                                        // 十二长生类：双山宫取长生名
+    const e = evs.find(x => x.kind === 'cs-pair' && x.pair === pair);
+    phase = e ? e.star : '';
+    const pk = XS_PHASES.indexOf(phase);
+    if (isKou){
+      const ju = (rid === 'changsheng_face') ? KOU_BUREAU[wm] : KOU_BUREAU_GU[wm];
+      const good = (pk === 8 || pk === 9);
+      const gtxt = good ? '吉' : ((pk === 0 || pk === 4 || pk === 6 || pk === 7) ? '凶' : '平');
+      const hint = good ? '（宜为水口·墓／绝）'
+        : (pk === 0 || pk === 4) ? '（不宜为水口·长生／帝旺宜来水）'
+        : (pk === 6 || pk === 7) ? '（不宜为水口·病／死凶方）'
+        : '';
+      stateHtml = `水口在${wm}山（双山${pair}宫·${ju}局）属${phase} · ` +
+        nsJiTag(gtxt, good ? 'ok' : (gtxt === '凶' ? 'no' : '')) + hint;
+    } else {
+      const luck = e ? e.luck : '';
+      const good = luck === '吉';
+      const extra = (rid === 'shuangshan_changsheng')
+        ? `双山三合${SHUANGSHAN_JU[fm]}局·${SS_YANG_PAIRS.has(SHUANGSHAN_PAIR[fm]) ? '阳向顺排' : '阴向逆排'}`
+        : (rid === 'xiangshang_shun_changsheng')
+        ? `双山三合${SHUANGSHAN_JU[fm]}局·恒顺排`
+        : `向正五行${XS_WUXING[fm]}·${XS_YINYANG[fm]}${XS_YINYANG[fm] === '阳' ? '顺排' : '逆排'}`;
+      const hint = (phase === '长生' || phase === '帝旺') ? '（宜来水）'
+        : (phase === '墓' || phase === '绝') ? '（宜去水）'
+        : (phase === '病' || phase === '死') ? '（凶方）' : '';
+      stateHtml = `向${fm}山（${extra}）→ 水在${wm}山（双山${pair}宫）属${phase} · ` +
+        nsJiTag(luck || '平', good ? 'ok' : (luck === '凶' ? 'no' : '')) + hint;
+    }
+  }
+  return { rid, isKou, wi, wm, fm, phase,
+    tag: (OPT_SHORT[rid] || rule.name) + '：', stateHtml, items: nsRelItems(wm, fm) };
+}
+function naShuiJudge(deg, rid){
+  rid = rid || naShuiRuleId();
+  if (!rid) return null;
+  const isKou = (rid === 'changsheng_face' || rid === 'changsheng_kou_gu');
+  const dev = isKou ? (state.shuikouDevOn ? state.shuikouDev : 0)
+                    : (state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0);
+  return naShuiJudgeAt(xsMountIdxOf(deg, dev), rid);
+}
+function naShuiJudgeHtml(j){
+  if (!j) return '';
+  let h = `<div class="xs-judge-line" data-k="state"><span class="xs-jl-tag">${j.tag}</span>${j.stateHtml}</div>`;
+  if (j.items.length){
+    h += `<div class="xs-judge-line" data-k="rel"><span class="xs-jl-tag">与向相配（后天八卦）：</span>共 ${j.items.length} 项符合</div>`;
+    h += j.items.map(x => `<div class="xs-judge-line" data-k="rel-${x.k}">· ${x.text}</div>`).join('');
+  }
+  return h;
 }
 
 // 纳水测量（辅星水法/向上起长生/向上起顺长生/纳甲水法）：实测度数 + 偏转 → 天盘二十四山（仅显示，不参与排盘）
@@ -4015,6 +4165,11 @@ function updateNsMeasureDisplay(){
   if (dvChk) dvChk.checked = !!state.naShuiMeasureDevOn;
   const dvVal = document.getElementById('nsMeasureDevVal');
   if (dvVal) dvVal.textContent = (state.naShuiMeasureDev >= 0 ? '+' : '') + state.naShuiMeasureDev + '°';
+  const infoEl = document.getElementById('nsMeasureInfo');            // v192：水状态＋与向关系（与弹窗同源）
+  if (infoEl){
+    if (state.naShuiMeasureDeg === undefined || state.naShuiMeasureDeg === null || isNaN(state.naShuiMeasureDeg)) infoEl.innerHTML = '';
+    else infoEl.innerHTML = naShuiJudgeHtml(naShuiJudge(state.naShuiMeasureDeg));
+  }
 }
 
 function buildPanel(){
@@ -4109,7 +4264,7 @@ function buildPanel(){
     const rel = faceLaiRelation(avg);
     renderCpRel(cpRelEl, rel);
     const curEl = document.getElementById('faceMeasureCur');
-    if (curEl) curEl.textContent = '当前：' + info.text + '｜' + sit.text + (rel.hasLai ? '｜' + rel.summary : '');
+    if (curEl) curEl.textContent = '当前：' + info.text + '｜' + sit.text + ((rel.hasLai && rel.summary) ? '｜' + rel.summary : '');
   };
   const cpStop = () => {
     cp.running = false; cp.got = false; cp.samples = [];
@@ -4309,6 +4464,7 @@ function buildPanel(){
   const shuikouOverlay = document.getElementById('shuikouCompassOverlay');
   const shuikouCpDegEl = document.getElementById('shuikouCpDeg');
   const shuikouCpSubEl = document.getElementById('shuikouCpSub');
+  const shuikouCpJudgeEl = document.getElementById('shuikouCpJudge');
   const shuikouCp = { running:false, got:false, samples:[], timer:null };
   const shuikouCpAvg = () => { let x = 0, y = 0; for (const h of shuikouCp.samples){ x += Math.cos(h * Math.PI / 180); y += Math.sin(h * Math.PI / 180); } return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; };
   const shuikouCpOnOri = e => {
@@ -4317,11 +4473,13 @@ function buildPanel(){
     else if (typeof e.alpha === 'number'){ h = (360 - e.alpha) % 360; if (window.screen && screen.orientation && screen.orientation.angle) h = (h + screen.orientation.angle) % 360; }
     if (h === null) return;
     shuikouCp.got = true; shuikouCp.samples.push(h); if (shuikouCp.samples.length > 8) shuikouCp.samples.shift();
-    const avg = shuikouCpAvg(), idx = degToIdx(avg);
+    const avg = shuikouCpAvg(), dev = state.shuikouDevOn ? state.shuikouDev : 0;
+    const wi = xsMountIdxOf(avg, dev), wm = MOUNTAINS[wi];                        // 与判读同源：偏转后之山
     shuikouCpDegEl.textContent = Math.round(avg) + '°';
-    shuikouCpSubEl.textContent = `${MOUNTAINS[idx]}山（${PALACE_OF[MOUNTAINS[idx]]}宫）· ${degRange(idx)}`;
+    shuikouCpSubEl.textContent = `${wm}山（${PALACE_OF[wm]}宫 · ${nsRangeTxt(wi, dev)}）`;
+    if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读
   };
-  const shuikouCpStop = () => { shuikouCp.running = false; shuikouCp.got = false; shuikouCp.samples = []; if (shuikouCp.timer){ clearTimeout(shuikouCp.timer); shuikouCp.timer = null; } window.removeEventListener('deviceorientation', shuikouCpOnOri); shuikouOverlay.classList.add('hidden'); };
+  const shuikouCpStop = () => { shuikouCp.running = false; shuikouCp.got = false; shuikouCp.samples = []; if (shuikouCp.timer){ clearTimeout(shuikouCp.timer); shuikouCp.timer = null; } window.removeEventListener('deviceorientation', shuikouCpOnOri); shuikouOverlay.classList.add('hidden'); if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = ''; };
   window.__openShuikouCompass = async () => {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
       try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ shuikouOverlay.classList.remove('hidden'); shuikouCpDegEl.textContent = '--°'; shuikouCpSubEl.textContent = '未授权指南针权限（请在设置中允许）'; return; } }
@@ -4347,6 +4505,7 @@ function buildPanel(){
   const xsOverlay = document.getElementById('xsCompassOverlay');
   const xsCpDegEl = document.getElementById('xsCpDeg');
   const xsCpSubEl = document.getElementById('xsCpSub');
+  const xsCpJudgeEl = document.getElementById('xsCpJudge');
   const xsCp = { running:false, got:false, samples:[], timer:null };
   const xsCpAvg = () => { let x = 0, y = 0; for (const h of xsCp.samples){ x += Math.cos(h * Math.PI / 180); y += Math.sin(h * Math.PI / 180); } return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; };
   const xsCpOnOri = e => {
@@ -4358,14 +4517,16 @@ function buildPanel(){
     const avg = xsCpAvg(), idx = degToIdx(avg);
     xsCpDegEl.textContent = Math.round(avg) + '°';
     xsCpSubEl.textContent = `${MOUNTAINS[idx]}山（${PALACE_OF[MOUNTAINS[idx]]}宫）· ${degRange(idx)}`;
+    if (xsCpJudgeEl) xsCpJudgeEl.innerHTML = xiaoShaJudgeHtml(xiaoShaJudge(avg));   // v191：逐帧实时判读（来龙翻卦·坐山翻卦·二十八宿·赖公拔砂）
   };
-  const xsCpStop = () => { xsCp.running = false; xsCp.got = false; xsCp.samples = []; if (xsCp.timer){ clearTimeout(xsCp.timer); xsCp.timer = null; } window.removeEventListener('deviceorientation', xsCpOnOri); xsOverlay.classList.add('hidden'); };
+  const xsCpStop = () => { xsCp.running = false; xsCp.got = false; xsCp.samples = []; if (xsCp.timer){ clearTimeout(xsCp.timer); xsCp.timer = null; } window.removeEventListener('deviceorientation', xsCpOnOri); xsOverlay.classList.add('hidden'); if (xsCpJudgeEl) xsCpJudgeEl.innerHTML = ''; };
   window.__openXiaoShaCompass = async () => {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
       try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ xsOverlay.classList.remove('hidden'); xsCpDegEl.textContent = '--°'; xsCpSubEl.textContent = '未授权指南针权限（请在设置中允许）'; return; } }
       catch(err){ xsOverlay.classList.remove('hidden'); xsCpDegEl.textContent = '--°'; xsCpSubEl.textContent = '无法请求指南针权限，请重试'; return; }
     } else if (!('ondeviceorientation' in window)){ xsOverlay.classList.remove('hidden'); xsCpDegEl.textContent = '--°'; xsCpSubEl.textContent = '当前浏览器不支持指南针'; return; }
     xsCp.running = true; xsCp.got = false; xsCp.samples = []; xsCpDegEl.textContent = '--°'; xsCpSubEl.textContent = '等待传感器数据…'; xsOverlay.classList.remove('hidden');
+    if (xsCpJudgeEl) xsCpJudgeEl.innerHTML = '';
     window.addEventListener('deviceorientation', xsCpOnOri);
     xsCp.timer = setTimeout(() => { if (xsCp.running && !xsCp.got) xsCpSubEl.textContent = '未收到传感器数据（桌面浏览器或无指南针的设备）'; }, 8000);
   };
@@ -4384,6 +4545,7 @@ function buildPanel(){
   const nsOverlay = document.getElementById('nsMeasureCompassOverlay');
   const nsCpDegEl = document.getElementById('nsMeasureCpDeg');
   const nsCpSubEl = document.getElementById('nsMeasureCpSub');
+  const nsCpJudgeEl = document.getElementById('nsMeasureCpJudge');
   const nsCp = { running:false, got:false, samples:[], timer:null };
   const nsCpAvg = () => { let x = 0, y = 0; for (const h of nsCp.samples){ x += Math.cos(h * Math.PI / 180); y += Math.sin(h * Math.PI / 180); } return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; };
   const nsCpOnOri = e => {
@@ -4392,17 +4554,20 @@ function buildPanel(){
     else if (typeof e.alpha === 'number'){ h = (360 - e.alpha) % 360; if (window.screen && screen.orientation && screen.orientation.angle) h = (h + screen.orientation.angle) % 360; }
     if (h === null) return;
     nsCp.got = true; nsCp.samples.push(h); if (nsCp.samples.length > 8) nsCp.samples.shift();
-    const avg = nsCpAvg(), idx = degToIdx(avg);
+    const avg = nsCpAvg(), dev = state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0;
+    const wi = xsMountIdxOf(avg, dev), wm = MOUNTAINS[wi];                        // 与判读同源：偏转后（默认天盘缝针）之山
     nsCpDegEl.textContent = Math.round(avg) + '°';
-    nsCpSubEl.textContent = `${MOUNTAINS[idx]}山（${PALACE_OF[MOUNTAINS[idx]]}宫）· ${degRange(idx)}`;
+    nsCpSubEl.textContent = `${wm}山（${PALACE_OF[wm]}宫 · ${nsRangeTxt(wi, dev)}）`;
+    if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读（水状态＋与向关系）
   };
-  const nsCpStop = () => { nsCp.running = false; nsCp.got = false; nsCp.samples = []; if (nsCp.timer){ clearTimeout(nsCp.timer); nsCp.timer = null; } window.removeEventListener('deviceorientation', nsCpOnOri); nsOverlay.classList.add('hidden'); };
+  const nsCpStop = () => { nsCp.running = false; nsCp.got = false; nsCp.samples = []; if (nsCp.timer){ clearTimeout(nsCp.timer); nsCp.timer = null; } window.removeEventListener('deviceorientation', nsCpOnOri); nsOverlay.classList.add('hidden'); if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = ''; };
   window.__openNsMeasureCompass = async () => {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
       try{ const p = await DeviceOrientationEvent.requestPermission(); if (p !== 'granted'){ nsOverlay.classList.remove('hidden'); nsCpDegEl.textContent = '--°'; nsCpSubEl.textContent = '未授权指南针权限（请在设置中允许）'; return; } }
       catch(err){ nsOverlay.classList.remove('hidden'); nsCpDegEl.textContent = '--°'; nsCpSubEl.textContent = '无法请求指南针权限，请重试'; return; }
     } else if (!('ondeviceorientation' in window)){ nsOverlay.classList.remove('hidden'); nsCpDegEl.textContent = '--°'; nsCpSubEl.textContent = '当前浏览器不支持指南针'; return; }
     nsCp.running = true; nsCp.got = false; nsCp.samples = []; nsCpDegEl.textContent = '--°'; nsCpSubEl.textContent = '等待传感器数据…'; nsOverlay.classList.remove('hidden');
+    if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = '';
     window.addEventListener('deviceorientation', nsCpOnOri);
     nsCp.timer = setTimeout(() => { if (nsCp.running && !nsCp.got) nsCpSubEl.textContent = '未收到传感器数据（桌面浏览器或无指南针的设备）'; }, 8000);
   };
@@ -8590,7 +8755,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v189 · 2026-12-27';
+const APP_VER = 'v192 · 2026-12-27';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
