@@ -3957,45 +3957,36 @@ function recomputeXiaoSha(){
   const dev = state.xiaoShaDevOn ? state.xiaoShaDev : 0;          // 偏转关闭 → 地盘解读（dev=0）
   state.xiaoSha = xsMountIdxOf(state.xiaoShaDeg, dev);
 }
-/* ===== 消砂四法判读（v191）——以「当前已有的来龙（格龙）＋坐山（立向）」为基准，判实测度数所属砂峰吉凶 =====
-   ① 来龙翻卦：来龙纳甲宫起辅弼，砂峰纳甲宫落何星（天父翻卦九星序 辅·贪·巨·禄·文·廉·武·破，爻变 上中下中上中下；吉＝辅弼/贪狼/巨门/武曲，凶＝禄存/文曲/廉贞/破军，见 STAR_LUCK）；
-   ② 坐山翻卦：坐山（地盘，立向所定）纳甲宫起辅弼，砂峰纳甲宫落何星（同上表，单一数据源 tianfuTableOf / najiaPalaceOf）；
-   ③ 二十八宿：坐山宿本五行 vs 砂峰宿本五行（皆按原始度数直查二十八宿度盘，宿度盘无偏转，与既有口径一致）；
-   ④ 赖公拔砂：坐山（地盘）赖公二十四山五行 vs 砂峰（偏转后之盘，默认 -7.5° 人盘中针）赖公五行。
+/* ===== 消砂三法判读（v191 立；v197 去掉「来龙翻卦」、坐山翻卦改用「地盘」砂峰山）——以当前坐山（立向）为基准，判实测度数所属砂峰吉凶 =====
+   ① 坐山翻卦：坐山（地盘，立向所定）纳甲宫起辅弼，砂峰纳甲宫落何星（天父翻卦九星序 辅·贪·巨·禄·文·廉·武·破，爻变 上中下中上中下；吉＝辅弼/贪狼/巨门/武曲，凶＝禄存/文曲/廉贞/破军，见 STAR_LUCK）；**砂峰取地盘二十四山**（实测度数直查，不经偏转）；
+   ② 二十八宿：坐山宿本五行 vs 砂峰宿本五行（皆按原始度数直查二十八宿度盘，宿度盘无偏转，与既有口径一致）；
+   ③ 赖公拔砂：坐山（地盘）赖公二十四山五行 vs 砂峰（**人盘**二十四山，实测度数经偏转、默认 −7.5° 中针）赖公五行——人盘中针为拨砂之盘，故与坐山翻卦可能落到不同的二十四山。
    生克五砂以坐山（宿／赖公）为我、砂峰为客：生我＝生砂吉、同我＝旺砂吉、我克＝奴砂吉、我生＝泄砂凶、克我＝煞砂凶（xsShengKe）。
-   砂峰山取「实测度数＋偏转」所得山（与方位显示框一致）；来龙取 laiOrigin()（格龙来源，未设则本行不判）。 */
+   注：来龙翻卦已取消（v197），本判读不再取 laiOrigin()。 */
 function xiaoShaJudge(deg){
   const raw = normalizeDeg(deg);
   const dev = state.xiaoShaDevOn ? state.xiaoShaDev : 0;
-  const shaM = MOUNTAINS[xsMountIdxOf(raw, dev)];        // 砂峰山（偏转后，如人盘中针）
-  const shaRawM = MOUNTAINS[degToIdx(raw)];              // 砂峰山（地盘原始度数）
+  const shaM = MOUNTAINS[xsMountIdxOf(raw, dev)];        // 砂峰山（人盘：实测度数＋偏转，默认 -7.5° 中针）→ 赖公拔砂
+  const shaDpM = MOUNTAINS[degToIdx(raw)];               // 砂峰山（地盘：实测度数直查）→ 坐山翻卦、二十八宿
   const sitDeg = normalizeDeg(state.faceDeg + 180), sitM = MOUNTAINS[degToIdx(sitDeg)];   // 坐山（地盘·立向所定）
   const r = findXiu(raw), rec = RK_XIU_BY_N[r.n];
   const sr = findXiu(sitDeg), sRec = RK_XIU_BY_N[sr.n];
   const sitWx = xsWuXingOf(sr.n), shaWx = xsWuXingOf(r.n), xRel = xsShengKe(sitWx.el, shaWx.el);
   const lSit = LAI_WUXING[sitM], lSha = LAI_WUXING[shaM], lRel = xsShengKe(lSit.el, lSha.el);
-  const shaPal = najiaPalaceOf(shaM), sitPal = najiaPalaceOf(sitM);
-  const ori = laiOrigin();
+  const shaDpPal = najiaPalaceOf(shaDpM), sitPal = najiaPalaceOf(sitM);
   const jiHtml = s => `<span class="xs-ji ${s === '吉' ? 'ok' : 'no'}">${s}</span>`;
+  const laiPlate = dev === 0 ? '人盘·偏转关闭' : `人盘·偏转${dev > 0 ? '+' : ''}${dev}°`;
   const lines = [];
-  if (ori){
-    const star = tianfuTableOf(ori.m)[shaPal], luck = STAR_LUCK[star] || '凶';
-    lines.push({ k:'laifan', tag:'来龙翻卦：',
-      html:`来龙${ori.m}山（${ori.src}）起翻卦掌 → 砂峰${shaM}山（纳甲${shaPal}宫）得${star} · ${jiHtml(luck)}`, ji:luck, star });
-  } else {
-    lines.push({ k:'laifan', tag:'来龙翻卦：', miss:true,
-      html:'未设来龙（格龙未测定来龙），本项不判', ji:'' });
-  }
-  const sStar = tianfuTableOf(sitM)[shaPal], sLuck = STAR_LUCK[sStar] || '凶';
+  const sStar = tianfuTableOf(sitM)[shaDpPal], sLuck = STAR_LUCK[sStar] || '凶';
   lines.push({ k:'sitfan', tag:'坐山翻卦：',
-    html:`坐山${sitM}山（地盘·纳甲${sitPal}宫）起翻卦掌 → 砂峰${shaM}山（纳甲${shaPal}宫）得${sStar} · ${jiHtml(sLuck)}`, ji:sLuck, star:sStar });
+    html:`坐山${sitM}山（地盘·纳甲${sitPal}宫）起翻卦掌 → 砂峰${shaDpM}山（地盘·纳甲${shaDpPal}宫）得${sStar} · ${jiHtml(sLuck)}`, ji:sLuck, star:sStar });
   lines.push({ k:'xiu', tag:'二十八宿：',
-    html:`坐山${sitM}(${sRec.f})，五行属${sitWx.label}；砂峰${shaRawM}(${rec.f})，五行属${shaWx.label}；${xRel.rel}-${xRel.sand}-${jiHtml(xRel.ji)}`, ji:xRel.ji, rel:xRel });
+    html:`坐山${sitM}(${sRec.f})，五行属${sitWx.label}；砂峰${shaDpM}(${rec.f})，五行属${shaWx.label}；${xRel.rel}-${xRel.sand}-${jiHtml(xRel.ji)}`, ji:xRel.ji, rel:xRel });
   lines.push({ k:'lai', tag:'赖公拔砂：',
-    html:`坐山${sitM}，五行属${lSit.label}；砂峰${shaM}，五行属${lSha.label}；${lRel.rel}-${lRel.sand}-${jiHtml(lRel.ji)}`, ji:lRel.ji, rel:lRel });
-  return { raw, dev, shaM, shaRawM, sitM, sitPal, shaPal, ori,
+    html:`坐山${sitM}（地盘），五行属${lSit.label}；砂峰${shaM}（${laiPlate}），五行属${lSha.label}；${lRel.rel}-${lRel.sand}-${jiHtml(lRel.ji)}`, ji:lRel.ji, rel:lRel });
+  return { raw, dev, shaM, shaDpM, sitM, sitPal, shaDpPal,
     xiu:{ r, rec, sr, sRec, sitWx, shaWx, rel:xRel }, lai:{ lSit, lSha, rel:lRel },
-    stars:{ laiFan: ori ? tianfuTableOf(ori.m)[shaPal] : '', sitFan: sStar }, lines };
+    stars:{ sitFan: sStar }, lines };
 }
 function xiaoShaJudgeHtml(j){
   return j.lines.map(l => `<div class="xs-judge-line${l.miss ? ' xs-judge-miss' : ''}" data-k="${l.k}">` +
@@ -4014,7 +4005,7 @@ function updateXiaoShaDisplay(){
   if (dvChk) dvChk.checked = !!state.xiaoShaDevOn;
   const dvVal = document.getElementById('xsDevVal');
   if (dvVal) dvVal.textContent = (state.xiaoShaDev >= 0 ? '+' : '') + state.xiaoShaDev + '°';
-  // 星宿：坐山与砂峰均按原始度数（不经偏转）直查二十八宿度盘；v191 起改为消砂四法判读（来龙翻卦·坐山翻卦·二十八宿·赖公拔砂）
+  // 星宿：坐山与砂峰均按原始度数（不经偏转）直查二十八宿度盘；v191 起为消砂判读；v197 起为三法（坐山翻卦·二十八宿·赖公拔砂），已去来龙翻卦
   if (xiuEl){
     if (state.xiaoShaDeg === undefined || isNaN(state.xiaoShaDeg)){ xiuEl.innerHTML = ''; }
     else {
@@ -4512,7 +4503,7 @@ function buildPanel(){
     const avg = xsCpAvg(), idx = degToIdx(avg);
     xsCpDegEl.textContent = Math.round(avg) + '°';
     xsCpSubEl.textContent = `${MOUNTAINS[idx]}山（${PALACE_OF[MOUNTAINS[idx]]}宫）· ${degRange(idx)}`;
-    if (xsCpJudgeEl) xsCpJudgeEl.innerHTML = xiaoShaJudgeHtml(xiaoShaJudge(avg));   // v191：逐帧实时判读（来龙翻卦·坐山翻卦·二十八宿·赖公拔砂）
+    if (xsCpJudgeEl) xsCpJudgeEl.innerHTML = xiaoShaJudgeHtml(xiaoShaJudge(avg));   // v191：逐帧实时判读；v197：三法（坐山翻卦·二十八宿·赖公拔砂）
   };
   const xsCpStop = () => { xsCp.running = false; xsCp.got = false; xsCp.samples = []; if (xsCp.timer){ clearTimeout(xsCp.timer); xsCp.timer = null; } window.removeEventListener('deviceorientation', xsCpOnOri); xsOverlay.classList.add('hidden'); if (xsCpJudgeEl) xsCpJudgeEl.innerHTML = ''; };
   window.__openXiaoShaCompass = async () => {
@@ -8750,7 +8741,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v196 · 2026-12-28';
+const APP_VER = 'v197 · 2026-12-28';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
