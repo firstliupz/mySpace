@@ -3876,7 +3876,7 @@ function laiOrigin(){
   return null;
 }
 /* 任一山与来龙的关系判读（v199 单源化：立向之「向」、纳水之「水」共用同一套六项关系逻辑，仅符合才提示）
-   六项：生成数 / 合十 / 夫妇相配 / 净阴净阳 / 以来龙起辅星水法（地母翻卦）吉方（v201 由天父翻卦掌改） / 以来龙起排龙诀吉方（v196 已删三合） */
+   六项：生成数 / 合十 / 夫妇相配 / 净阴净阳 / 以来龙起翻卦掌（天父翻卦）吉方（v202 明确：与龙相配用来龙起例＋翻卦掌） / 以来龙起排龙诀吉方（v196 已删三合） */
 function mountainLaiRelation(m){
   const ori = laiOrigin();
   if (!ori) return { hasLai:false, items:[], summary:'', good:0, bad:0 };
@@ -3889,8 +3889,8 @@ function mountainLaiRelation(m){
   if (COUPLE_PAL[lPal] === fPal) items.push({ k:'couple', text:`夫妇相配（${lPal}·${fPal}）`, good:true });
   const yySame = YIN_MTN.has(lm) === YIN_MTN.has(m);
   if (yySame) items.push({ k:'yinyang', text:`净阴净阳：纯${YIN_MTN.has(lm) ? '阴' : '阳'}相配`, good:true });
-  const dStar = dimuTableOf(lm)[najiaPalaceOf(m)], dGood = STAR_LUCK[dStar] === '吉';
-  if (dGood) items.push({ k:'dimu', text:`辅星水法：吉方（${dStar}）`, good:true });
+  const tStar = tianfuTableOf(lm)[najiaPalaceOf(m)], tGood = STAR_LUCK[tStar] === '吉';
+  if (tGood) items.push({ k:'tianfu', text:`翻卦掌：吉方（${tStar}）`, good:true });
   const pStar = pailongTableOf(lm).starOf[m], pGood = (STAR_LUCK[pStar] || '凶') === '吉';
   if (pGood) items.push({ k:'pailong', text:`排龙诀：吉方（${pStar}）`, good:true });
   return { hasLai:true, laiM:lm, laiSrc:ori.src, laiDeg:ori.deg, items, good:items.length, bad:0,
@@ -4144,11 +4144,12 @@ function naShuiJudgeHtml(j){
   }
   return h;
 }
-/* ===== 立向测量：已实测水时，向与水各类关系（v200）=====
+/* ===== 立向测量：已实测水时，向与水各类关系（v200；v202 明确「与水相配」起例）=====
    取已实测的水度数（纳水测量 deg 或走口实测 deg，各按对应偏转换算天盘山），与当前逐帧测得的「向」同源现算：
    ① 当前水法下「水与向」的状态（单一数据源 naShuiJudgeAt，传 faceIdx 覆盖 state.sit）；
    ② 与向相配（后天八卦）：生成数／合十／夫妇相配／净阴净阳（nsRelItems）；
-   ③ 与龙相配（来龙，同源六项，仅符合才提示，mountainLaiRelation）。
+   ③ 与水相配（向上起例 · 辅星水法）：以「向上」本宫起辅弼、地母翻卦（dimuTableOf(fm)）判水落吉方，仅吉方符合才提示；
+   ④ 与龙相配（来龙起例 · 翻卦掌等六项，仅符合才提示，mountainLaiRelation）。
    未测水度数则本块不出现。 */
 function waterOrigin(){
   const has = d => (d !== undefined && d !== null && !isNaN(d));
@@ -4170,10 +4171,23 @@ function faceWaterInfo(deg, w){
   const j = rid ? naShuiJudgeAt(w.wi, rid, fIdx)
     : { tag:'向与水：', stateHtml:`水在${w.wm}山（${w.src}）`, items:nsRelItems(w.wm, fm), laiRel:mountainLaiRelation(w.wm) };
   if (!j) return null;
+  // v202：与水相配——「向上」起例、辅星水法（地母翻卦），仅吉方符合才提示
+  const wStar = dimuTableOf(fm)[najiaPalaceOf(w.wm)], wGood = STAR_LUCK[wStar] === '吉';
+  const wRel = { fm, wm:w.wm, star:wStar, good:wGood,
+    items: wGood ? [{ k:'dimu', text:`辅星水法（向上${fm}山起例）：吉方（${wStar}）` }] : [] };
   const items = j.items.map(x => x.text);
+  if (wRel.items.length) items.push(...wRel.items.map(x => `与水相配·${x.text}`));
   if (j.laiRel && j.laiRel.hasLai) items.push(...j.laiRel.items.map(x => `与龙·${x.text}`));
-  return { wm:w.wm, fm, src:w.src, j,
-    html:`<div class="cp-water-head">向与水关系（水${w.wm}山 · ${w.src}）</div>` + naShuiJudgeHtml(j),
+  // 顺序：水法状态 → 与向相配（后天八卦） → 与水相配（向上起例·辅星水法） → 与龙相配（来龙起例·翻卦掌）
+  const jHtml = naShuiJudgeHtml(j);
+  const wHtml = wRel.items.length
+    ? `<div class="xs-judge-line" data-k="wrel"><span class="xs-jl-tag">与水相配（向上${fm}山起例 · 辅星水法）：</span>共 ${wRel.items.length} 项符合</div>`
+      + wRel.items.map(x => `<div class="xs-judge-line" data-k="wrel-${x.k}">· ${x.text}</div>`).join('')
+    : '';
+  const laiAt = jHtml.indexOf('<div class="xs-judge-line" data-k="lai">');
+  const html = `<div class="cp-water-head">向与水关系（水${w.wm}山 · ${w.src}）</div>`
+    + (laiAt >= 0 ? jHtml.slice(0, laiAt) : jHtml) + wHtml + (laiAt >= 0 ? jHtml.slice(laiAt) : '');
+  return { wm:w.wm, fm, src:w.src, j, wRel, html,
     summary:`水${w.wm}山（${w.src}）：${items.join('；')}` };
 }
 
@@ -4297,7 +4311,7 @@ function buildPanel(){
     // v189：逐帧同步坐山判读（坐山二十四山·正五行·分金纳音五行，供与仙命纳音比对）
     const sit = faceSitInfo(avg);
     if (cpSitEl){ cpSitEl.className = 'cp-sit ' + sit.cls; cpSitEl.textContent = sit.text; }
-    // v188：已有来龙数据时，逐帧追加朝向与来龙关系七项判读（无来龙则仅分金）
+    // v188：已有来龙数据时，逐帧追加朝向与来龙关系判读（v196 去三合后六项，仅符合才提示）
     const rel = faceLaiRelation(avg);
     renderCpRel(cpRelEl, rel);
     // v200：已实测水度数时，逐帧追加向与水的各类关系（与纳水判读同源，随当前向实时变化）
@@ -8797,7 +8811,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v201 · 2026-12-28';
+const APP_VER = 'v202 · 2026-12-28';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
