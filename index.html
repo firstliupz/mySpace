@@ -1571,8 +1571,9 @@ const CHANGSHENG_COLOR = ['#16a34a','#64748b','#64748b','#64748b','#16a34a','#64
 /* ===== 穿山七十二龙（七十二龙／穿山虎） =====
    甲子起地盘正针壬末（壬山近子山一格 347.5–352.5°）顺时针，每龙 5°，共 72 格（详见下方 1556 行起例注释）。
    八干四维正中 12 格＝大空亡（无干支所管）；十二地支正中 12 格＝龟甲空亡（戊子…己亥）。
-   阳/阴：甲丙戊庚壬为阳、乙丁己辛癸为阴；戊寄阳火（丙）、己寄阴火（丁）→ 戊/己一律按火论（长生在寅）。
-   十二长生：以来龙入首所在龙之甲子定五行（戊/己→火，余取纳音五行），阳顺阴逆布十二长生（长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养）于十二双山宫（每宫 30°，居中只标一个长生名）。 */
+   阳/阴：甲丙戊庚壬为阳、乙丁己辛癸为阴；戊寄阳火（丙）、己寄阴火（丁）→ 戊/己一律按火论。
+   v196：穿山只论来龙珠宝／火坑／空亡、杨公五气与纳音五行（并保留阳顺阴逆本标记），**不再布十二长生**（长生排盘逻辑与盘面长生宫一并去掉；
+   十二长生仅在纳水诸法中使用）。 */
 const CS_STEMS = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
 const CS_BRANCHES = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
 const CS_JIAZI = (() => { const s = []; for (let i=0;i<60;i++) s.push(CS_STEMS[i%10] + CS_BRANCHES[i%12]); return s; })();  // 甲子…癸亥
@@ -1590,15 +1591,7 @@ const CS_NAYIN = {  // 六十甲子纳音五行（杨公穿山所用）
 };
 const CS_YANG_STEM = new Set(['甲','丙','戊','庚','壬']);     // 阳干（甲丙戊庚壬）
 const CS_ELEMENT = jz => { const s = jz[0]; return (s === '戊' || s === '己') ? '火' : CS_NAYIN[jz]; };  // 戊寄阳火·丙、己寄阴火·丁
-const CS_IS_YANG = jz => CS_YANG_STEM.has(jz[0]);            // 阳顺阴逆
-// 十二长生·地支顺布序（长生→养）：金长生巳·木长生亥·水长生申·火长生寅（土同水·申）
-const CS_LIFE = {
-  '金':['巳','午','未','申','酉','戌','亥','子','丑','寅','卯','辰'],
-  '木':['亥','子','丑','寅','卯','辰','巳','午','未','申','酉','戌'],
-  '水':['申','酉','戌','亥','子','丑','寅','卯','辰','巳','午','未'],
-  '火':['寅','卯','辰','巳','午','未','申','酉','戌','亥','子','丑'],
-  '土':['申','酉','戌','亥','子','丑','寅','卯','辰','巳','午','未']   // 土同水·长生在申（与《罗经》土随水行同例）
-};
+const CS_IS_YANG = jz => CS_YANG_STEM.has(jz[0]);            // 阳顺阴逆（仅作标记，v196 起穿山不排十二长生）
 // 构建 72 龙（每龙 5°）：空亡落于十二地支中心（dragon index 1,7,13,…,67）；甲子起壬（壬山首龙＝dragon 69）顺时针循环
 /* 穿山七十二龙（穿山虎·地纪）起例
    《罗经易解》六：「七十二龙分布于二十四山之下，每山得三龙。起甲子於地盘壬位之末，
@@ -1635,10 +1628,11 @@ const CHUANSHAN_DRAGONS = (() => {
 function chuanDragonOfDeg(deg){ return CHUANSHAN_DRAGONS[chuanSlotOfDeg(deg)]; }
 function chuanDragonCenter(j){ return (CS_START + 5 * j + 2.5) % 360; }  // 龙格中心度（每格 5°）
 function chuanSlotsOfMountain(mi){ const b = ((((mi - 23) % 24) + 24) % 24) * 3; return [b, b + 1, b + 2]; }   // 二十四山 → 其下三龙格
-/* 穿山七十二龙判读（单一数据源：杨公五气·珠宝火坑空亡＋纳音五行＋阳顺阴逆＋十二长生宫）
+/* 穿山七十二龙判读（单一数据源：杨公五气·珠宝火坑空亡＋纳音五行＋阳顺阴逆）
    《罗经透解》五气歌诀「甲子孤虚丙子正，戊子龟甲庚子旺，壬子差错是空亡，穿山七二一路详」：
    丙子旬·庚子旬＝珠宝（24）；甲子旬·壬子旬＝火坑·孤虚（24）；
-   戊子旬＝龟甲空亡（12）；八干四维正中＝大空亡（12）。 */
+   戊子旬＝龟甲空亡（12）；八干四维正中＝大空亡（12）。
+   v196：穿山不排十二长生（原 life／gong 两段提示已删）。 */
 const CS_WUQI = [
   { mark:'孤虚', kind:'火坑', wuqi:'冷气脉·孤虚' },   // 甲子旬
   { mark:'正气', kind:'珠宝', wuqi:'正气脉·旺相' },   // 丙子旬
@@ -1650,8 +1644,8 @@ function chuanInfoOfDeg(deg){
   const dr = chuanDragonOfDeg(deg);
   const dg = normalizeDeg(deg), rg = `${dr.s}–${dr.e}°`;
   const base = { dr, deg:dg, rg, mountain:dr.mountain, palace:PALACE_OF[dr.mountain], jiazi:dr.jiazi };
-  if (dr.void) return Object.assign(base, {
-    kind:'空亡', mark:'大空亡', wuqi:'大空亡·空格', wx:null, el:null, yang:null, life:null, gong:null, col:'#ea580c',
+   if (dr.void) return Object.assign(base, {
+    kind:'空亡', mark:'大空亡', wuqi:'大空亡·空格', wx:null, el:null, yang:null, col:'#ea580c',
     text: `当前：${dr.mountain}山（${base.palace}宫） · 空亡（${rg} · 实测 ${dg.toFixed(1)}°）· 空亡（大空亡）· 八干四维正中·无干支所管`,
     short:`${dr.mountain}山 · 空亡（大空亡·八干四维正中）`
   });
@@ -1659,18 +1653,11 @@ function chuanInfoOfDeg(deg){
   const kind = dr.guijia ? '空亡' : w.kind;
   const mark = dr.guijia ? '龟甲空亡／差错空亡' : w.mark;
   const col = kind === '珠宝' ? '#15803d' : (kind === '火坑' ? '#dc2626' : '#ea580c');
-  const seq = CS_LIFE[dr.el] || [], yy = dr.yang ? '阳顺' : '阴逆';
-  const life = seq.length ? `${dr.el}长生${seq[0]}` : '';
-  const grp = SS_GROUP_OF[dr.mountain];
-  let gong = '';
-  if (seq.length && grp){
-    const i = seq.indexOf(grp.dz);
-    if (i >= 0){ const k = dr.yang ? i : (12 - i) % 12; gong = ` · ${grp.name}宫${CHANGSHENG_NAME[k]}`; }
-  }
+  const yy = dr.yang ? '阳顺' : '阴逆';
   const text = `当前：${dr.mountain}山（${base.palace}宫） · ${dr.jiazi}（${rg} · 实测 ${dg.toFixed(1)}°）· ${kind}（${mark}）· ${w.wuqi} · 纳音${dr.wx}` +
-    (dr.el !== dr.wx ? '（戊己寄火）' : '') + ` · ${yy}` + (life ? ` · ${life}` : '') + gong;
+    (dr.el !== dr.wx ? '（戊己寄火）' : '') + ` · ${yy}`;
   return Object.assign(base, {
-    kind, mark, wuqi:w.wuqi, wx:dr.wx, el:dr.el, yang:dr.yang, life, gong, col, text,
+    kind, mark, wuqi:w.wuqi, wx:dr.wx, el:dr.el, yang:dr.yang, col, text,
     short:`${dr.mountain}山 · ${dr.jiazi}（${kind}·${mark}·${w.wuqi}·纳音${dr.wx}·${yy}）`
   });
 }
@@ -2386,31 +2373,16 @@ Rules.register({
 
 Rules.register({
   id: 'chuanshan', name: '穿山七十二龙（来龙入首）', type: '格龙论', color: '#b45309', mods: ['tianxing'],
-  verse: '穿山七十二龙（七十二龙／穿山虎·地纪）：《罗经易解》六「起甲子於地盘壬位之末，每一支辰下排五位……於八干四维之下正中各空一格，此空格处曰大空亡」——甲子起正针壬末（壬山近子山一格，347.5–352.5°）顺时针顺行，每一地支配五位（阳支甲丙戊庚壬、阴支乙丁己辛癸），分布于「前一干维之末＋本地支三格＋后一干维之初」；八干四维正中十二格为大空亡，十二地支正中十二格为龟甲空亡（戊子、己丑、庚寅、辛卯、壬辰、癸巳、甲午、乙未、丙申、丁酉、戊戌、己亥）。以「来龙入首」所在龙之甲子定五行（戊寄阳火·丙、己寄阴火·丁，余取纳音五行），甲丙戊庚壬为阳顺、乙丁己辛癸为阴逆，布十二长生（长生·沐浴·冠带·临官·帝旺·衰·病·死·墓·绝·胎·养）于十二双山宫——与长生水法同例，一宫 30° 即一双山（壬子·癸丑…乾亥），居中只标一个长生名；双山宫界即二十四山界，故穿山属地盘正针，不随人盘中针·天盘缝针错开 7.5°。与排龙诀·翻卦掌·三吉六秀同环（350~386）下拉互斥。',
+  verse: '穿山七十二龙（七十二龙／穿山虎·地纪）：《罗经易解》六「起甲子於地盘壬位之末，每一支辰下排五位……於八干四维之下正中各空一格，此空格处曰大空亡」——甲子起正针壬末（壬山近子山一格，347.5–352.5°）顺时针顺行，每一地支配五位（阳支甲丙戊庚壬、阴支乙丁己辛癸），分布于「前一干维之末＋本地支三格＋后一干维之初」；八干四维正中十二格为大空亡，十二地支正中十二格为龟甲空亡（戊子、己丑、庚寅、辛卯、壬辰、癸巳、甲午、乙未、丙申、丁酉、戊戌、己亥）。以「来龙入首」所在龙之甲子定纳音五行（戊寄阳火·丙、己寄阴火·丁），甲丙戊庚壬为阳、乙丁己辛癸为阴（只作标记）；按杨公五气判珠宝／火坑／空亡。穿山属地盘正针，不随人盘中针·天盘缝针错开 7.5°；不排十二长生（十二长生只用于纳水诸法）。与排龙诀·翻卦掌·三吉六秀同环（350~386）下拉互斥。',
   evaluate(ctx){
     const deg = state.chuanDeg;
     if (deg === undefined || deg === null) return [];          // 未输入来龙：盘面不标（由报告区提示输入）
     const dr = chuanDragonOfDeg(deg);
     const info = chuanInfoOfDeg(deg);
     const lai = idxOf(dr.mountain) * 15;                       // 来龙所在二十四山中心角
-    const out = [{ kind:'cs-lai', m:dr.mountain, a:lai, void:dr.void, jz:dr.jiazi,
+    // v196：穿山只标来龙入首（盘面不再布十二长生宫）
+    return [{ kind:'cs-lai', m:dr.mountain, a:lai, void:dr.void, jz:dr.jiazi,
       kind2:info.kind, mark:info.mark, col:info.col }];
-    if (!dr.void){                                             // 正常龙：布十二长生（阳顺阴逆）于十二双山宫
-      // 与长生水法同例：一宫 30°＝一双山（壬子·癸丑…乾亥），居中只标一个长生名。
-      // 双山宫界即二十四山界（如壬子＝337.5°~7.5°，界在壬左·子右），故与地盘正针间隔线同线，不另生 7.5° 偏移。
-      const wx = dr.el, yang = dr.yang, seq = CS_LIFE[wx];
-      const laiGrp = SS_GROUP_OF[dr.mountain];                 // 来龙所在双山（整宫高亮）
-      if (seq && laiGrp){                                     // 五行长生序列缺失（纳音无长生局）或双山归属缺失时，仅标来龙、不绘十二长生，避免中断整盘渲染
-        for (let k = 0; k < 12; k++){
-          const dz = yang ? seq[k] : seq[(12 - k) % 12];         // 阳顺阴逆：阴则逆序取地支
-          const grp = SS_GROUPS.find(g => g.dz === dz);
-          if (!grp) continue;                                   // 防御：长生地支未落入已知双山时跳过该格
-          out.push({ kind:'cs-sector', dz, pair:grp.name, center:grp.center, name: CHANGSHENG_NAME[k],
-            color: CHANGSHENG_COLOR[k], isSite:(grp === laiGrp) });
-        }
-      }
-    }
-    return out;
   }
 });
 
@@ -2596,8 +2568,8 @@ function buildStatic(){
     { r1:388, r2:423, shift: naShuiRot(), plate:'天盘缝针' }    // 各水法（旋转开关开启且偏转开启→按自定义度数偏移；实地排盘开启→经典天盘缝针 +7.5°）
   ];
   // 各环格度：长生水法（外环 388~423）按双山立宫（12 格，每格 30°）；九星类（辅星·纳甲·翻卦·排龙·穿山）仍按二十四山（24 格，每格 15°）
-  //   注：长生宫（含穿山）的宫界即二十四山界（一双山＝两山，界在山界上），故按二十四山画线时宫界自在其列，
-  //       不会与地盘线错开半山（7.5°）——此前内环另立「地支界」12 格，反致全线偏移 7.5°，已废弃。
+  //   注：长生宫（外环 388~423）的宫界即二十四山界（一双山＝两山，界在山界上），故按二十四山画线时宫界自在其列，
+  //       不会与地盘线错开半山（7.5°）——此前内环另立「地支界」12 格，反致全线偏移 7.5°，已废弃。（v196：穿山不再立长生宫，内环恒 24 格。）
   const pairOuter = outerPairMode();
   const PALACE_ANG = new Set(Object.keys(PALACE_MEMBERS).map(p =>
     (((idxOf(PALACE_MEMBERS[p][0]) * 15 - 7.5) % 360 + 360) % 360).toFixed(1)));
@@ -3233,15 +3205,7 @@ function renderMarkers(){
         }
         continue;
       }
-      if (e.kind === 'cs-sector'){                        // 穿山七十二龙：十二长生宫（按双山立宫，一宫 30°，内环 350~386；地盘正针，不随三盘错开）
-        const a = (e.center !== undefined) ? e.center : idxOf(e.dz) * 15;
-        const hi = e.isSite;                             // 来龙所在双山整宫高亮
-        el('path', {d: sectorPath(a-15, a+15, 350, 386), class:'cs-sector', 'data-pair': e.pair || '',
-          fill: e.color, 'fill-opacity': hi ? .30 : .16, stroke: e.color, 'stroke-width': hi ? 2.4 : 1.4}, gMarkers);
-        arcText(a, 368, e.name, e.color, 13);
-        continue;
-      }
-      if (e.kind === 'cs-lai'){                            // 来龙入首：二十四山高亮（绿·珠宝／红·火坑／橙·空亡），250~350 扇面
+      if (e.kind === 'cs-lai'){                            // 来龙入首：二十四山高亮（绿·珠宝／红·火坑／橙·空亡），250~350 扇面（v196 起穿山不再画十二长生宫）
         const a = e.a, col = e.col || (e.void ? '#dc2626' : '#ea580c');
         el('path', {d: sectorPath(a-7.5, a+7.5, 250, 350), class:'cs-lai', 'data-kind':e.kind2 || '',
           fill: col, 'fill-opacity':.18, stroke: col, 'stroke-width':2.4}, gMarkers);
@@ -3808,7 +3772,7 @@ function buildRuleToggles(){
 }
 
 /* 来龙入首当前值提示（输入框右侧） */
-/* 穿山七十二龙当前来龙判读（选项区「来龙入首」行下方）：按测定度数判珠宝／火坑／空亡、杨公五气、纳音五行、阳顺阴逆与十二长生宫，格式同透地六十龙 */
+/* 穿山七十二龙当前来龙判读（选项区「来龙入首」行下方）：按测定度数判珠宝／火坑／空亡、杨公五气、纳音五行、阳顺阴逆（v196 起不排十二长生，字段与格式同透地六十龙） */
 function updateChuanCur(){
   const elc = document.getElementById('chuanCur');
   if (!elc) return;
@@ -3876,20 +3840,19 @@ function faceSitInfo(deg){
       : `${head} · 落在一百二十分金${fj.jiazi} · ${fj.level}（${fj.label}）· 纳音${ny}`
   };
 }
-/* ===== 实时测向：朝向与来龙关系判读（v188；v190 定为「七项全为符合才提示」）=====
+/* ===== 实时测向：朝向与来龙关系判读（v188；v190 定为「全为符合才提示」；v196 删去第⑦项三合）=====
    格龙未设来龙 → 仅向／坐判读；已有来龙 → 逐帧列出「符合」的项，**不满足者一律不提示**（无一项符合则整个关系框不出现，摘要亦不追加）：
    ① 后天八卦宫生成数「一六共宗、二七同道、三八为朋、四九为友」（《周易·系辞》「天一，地二；天三，地四；天五，地六；天七，地八；天九，地十」）；
    ② 后天八卦数合十（坎1＋离9、坤2＋艮8、震3＋兑7、巽4＋乾6）；
    ③ 夫妇相配（乾坤、震巽、坎离、艮兑；《周易·说卦》「天地定位，山泽通气，雷风相薄，水火不相射」）；
    ④ 净阴净阳（先天八卦纳甲二十四山，清·胡国桢《罗经解定》，见 YIN_MTN）——仅「纯阴相配／纯阳相配」时提示，「阴阳相杂」不提示；
    ⑤ 以来龙起翻卦掌，朝向落吉星（辅弼·贪狼·巨门·武曲·左辅·右弼）——仅吉方提示，凶方不提示；
-   ⑥ 以来龙起排龙诀，朝向落吉星——仅吉方提示，凶方不提示；
-   ⑦ 二十四山三合（隔七山、朝向在第八山：寅午戌／申子辰／巳酉丑／亥卯未）——仅三合时提示，「不合三合」不提示。 */
+   ⑥ 以来龙起排龙诀，朝向落吉星——仅吉方提示，凶方不提示。
+   （原第⑦项「二十四山三合·隔七山朝第八山」随穿山十二长生一并删除，v196。） */
 const HOU_NUM = { '坎':1,'坤':2,'震':3,'巽':4,'乾':6,'兑':7,'艮':8,'离':9 };
 const GEN_WORD = { '16':'一六共宗','61':'一六共宗','27':'二七同道','72':'二七同道',
                    '38':'三八为朋','83':'三八为朋','49':'四九为友','94':'四九为友' };
 const COUPLE_PAL = { '乾':'坤','坤':'乾','震':'巽','巽':'震','坎':'离','离':'坎','艮':'兑','兑':'艮' };
-const SANHE_GROUPS = [ ['寅','午','戌'], ['申','子','辰'], ['巳','酉','丑'], ['亥','卯','未'] ];
 function laiOrigin(){
   if (curMod() !== 'tianxing') return null;
   const has = d => (d !== undefined && d !== null);
@@ -3909,7 +3872,7 @@ function faceLaiRelation(deg){
   const ori = laiOrigin();
   if (!ori) return { hasLai:false, items:[], summary:'', good:0, bad:0 };
   const fd = normalizeDeg(deg), fIdx = degToIdx(fd), fm = MOUNTAINS[fIdx];
-  const lm = ori.m, lIdx = idxOf(lm), fPal = PALACE_OF[fm], lPal = PALACE_OF[lm];
+  const lm = ori.m, fPal = PALACE_OF[fm], lPal = PALACE_OF[lm];
   const nf = HOU_NUM[fPal], nl = HOU_NUM[lPal];
   const items = [];
   const gen = GEN_WORD[String(nl) + String(nf)];
@@ -3922,8 +3885,7 @@ function faceLaiRelation(deg){
   if (tGood) items.push({ k:'tianfu', text:`翻卦掌：吉方（${tStar}）`, good:true });
   const pStar = pailongTableOf(lm).starOf[fm], pGood = (STAR_LUCK[pStar] || '凶') === '吉';
   if (pGood) items.push({ k:'pailong', text:`排龙诀：吉方（${pStar}）`, good:true });
-  const step = (fIdx - lIdx + 24) % 24, sg = SANHE_GROUPS.find(g => g.indexOf(lm) >= 0);
-  if (sg && (step === 8 || step === 16)) items.push({ k:'sanhe', text:`三合（${sg.join('')}，隔七山朝第八山）`, good:true });
+  // v196：原第⑦项「三合（隔七山朝第八山）」随穿山十二长生一并删除
   return { hasLai:true, laiM:lm, laiSrc:ori.src, laiDeg:ori.deg, items, good:items.length, bad:0,
     summary: items.length ? `来龙${lm}山（${ori.src}）：${items.map(x => x.text).join('；')}` : '' };
 }
@@ -8788,7 +8750,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v195 · 2026-12-27';
+const APP_VER = 'v196 · 2026-12-28';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
