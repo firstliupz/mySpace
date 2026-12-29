@@ -4144,24 +4144,39 @@ function naShuiJudgeHtml(j){
   }
   return h;
 }
-/* ===== 立向测量：已实测水时，向与水各类关系（v200；v202 明确「与水相配」起例）=====
-   取已实测的水度数（纳水测量 deg 或走口实测 deg，各按对应偏转换算天盘山），与当前逐帧测得的「向」同源现算：
+/* ===== 立向测量：已实测水时，向与水各类关系（v200；v202 明确起例；v203 按当前水法取数）=====
+   取**当前所选水法**对应的水数据（走口两法→state.shuikouDeg 或走口选山 state.shuikou；其余五法→state.naShuiMeasureDeg），
+   各按对应偏转换算天盘山，与当前逐帧测得的「向」同源现算：
    ① 当前水法下「水与向」的状态（单一数据源 naShuiJudgeAt，传 faceIdx 覆盖 state.sit）；
    ② 与向相配（后天八卦）：生成数／合十／夫妇相配／净阴净阳（nsRelItems）；
    ③ 与水相配（向上起例 · 辅星水法）：以「向上」本宫起辅弼、地母翻卦（dimuTableOf(fm)）判水落吉方，仅吉方符合才提示；
    ④ 与龙相配（来龙起例 · 翻卦掌等六项，仅符合才提示，mountainLaiRelation）。
-   未测水度数则本块不出现。 */
+   未测水度数则本块不出现。v203 修正：原先固定优先读 naShuiMeasureDeg，导致切换至走口两法后旧辅星水法度数顶掉当前走口实测度数。 */
 function waterOrigin(){
   const has = d => (d !== undefined && d !== null && !isNaN(d));
-  let deg = null, dev = 0, src = '';
-  if (has(state.naShuiMeasureDeg)){
-    deg = state.naShuiMeasureDeg; dev = state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0;
-    src = `纳水实测${Math.round((((deg % 360) + 360) % 360) * 10) / 10}°`;
-  } else if (has(state.shuikouDeg)){
-    deg = state.shuikouDeg; dev = state.shuikouDevOn ? state.shuikouDev : 0;
-    src = `走口实测${Math.round((((deg % 360) + 360) % 360) * 10) / 10}°`;
-  } else return null;
-  const wi = xsMountIdxOf(deg, dev), wm = MOUNTAINS[wi];
+  const fmt = d => Math.round((((d % 360) + 360) % 360) * 10) / 10;
+  const rid = naShuiRuleId();
+  const isKou = (rid === 'changsheng_face' || rid === 'changsheng_kou_gu');
+  let deg = null, dev = 0, wi = null, src = '';
+  if (isKou){                                    // 走口两法：只取走口实测度数／走口直接选山
+    dev = state.shuikouDevOn ? state.shuikouDev : 0;
+    if (has(state.shuikouDeg)){ deg = state.shuikouDeg; wi = xsMountIdxOf(deg, dev); src = `走口实测${fmt(deg)}°`; }
+    else if (state.shuikou !== undefined && state.shuikou !== null){ wi = state.shuikou; src = `走口选山${MOUNTAINS[wi]}山`; }
+    else return null;
+  } else if (rid){                                // 其余五法：只取纳水方位实测度数
+    dev = state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0;
+    if (!has(state.naShuiMeasureDeg)) return null;
+    deg = state.naShuiMeasureDeg; wi = xsMountIdxOf(deg, dev); src = `纳水实测${fmt(deg)}°`;
+  } else {                                        // 未选水法：兼容旧数据回退
+    if (has(state.naShuiMeasureDeg)){
+      deg = state.naShuiMeasureDeg; dev = state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0;
+      wi = xsMountIdxOf(deg, dev); src = `纳水实测${fmt(deg)}°`;
+    } else if (has(state.shuikouDeg)){
+      deg = state.shuikouDeg; dev = state.shuikouDevOn ? state.shuikouDev : 0;
+      wi = xsMountIdxOf(deg, dev); src = `走口实测${fmt(deg)}°`;
+    } else return null;
+  }
+  const wm = MOUNTAINS[wi];
   return { deg, dev, wi, wm, src };
 }
 function faceWaterInfo(deg, w){
@@ -8811,7 +8826,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v202 · 2026-12-28';
+const APP_VER = 'v203 · 2026-12-29';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
