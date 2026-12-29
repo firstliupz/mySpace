@@ -3914,7 +3914,9 @@ function renderCpRel(el, rel){
   if (!el) return;
   if (!rel.hasLai || !rel.items || !rel.items.length){ el.className = 'cp-rel'; el.innerHTML = ''; return; }
   el.className = 'cp-rel all-good';
-  el.innerHTML = `<div class="cp-rel-head">与来龙相配（来龙${rel.laiM}山 · ${rel.laiSrc}）· 共 ${rel.items.length} 项符合</div>` +
+  const ld = (rel.laiDeg !== undefined && rel.laiDeg !== null && !isNaN(rel.laiDeg))
+    ? Math.round((((rel.laiDeg % 360) + 360) % 360) * 10) / 10 : null;
+  el.innerHTML = `<div class="cp-rel-head">与来龙相配（${rel.laiM}山${ld !== null ? '，' + ld + '°' : ''}）</div>` +
     rel.items.map(x => `<div class="cp-rel-item ok">${x.text}</div>`).join('');
 }
 
@@ -3943,7 +3945,7 @@ function updateShuikouCur(){
   const degTxt = (state.shuikouDeg !== undefined && !isNaN(state.shuikouDeg)) ? `实测 ${Math.round(state.shuikouDeg * 10) / 10}°` : '未实测（直接选山）';
   const plate = dev === 0 ? '地盘' : `天盘偏转${(dev >= 0 ? '+' : '') + dev}°`;
   if (elc) elc.textContent = `当前水口：${skM}山（${PALACE_OF[skM]}宫） · ${degTxt} · ${plate}解读`;
-  if (infoEl) infoEl.innerHTML = naShuiJudgeHtml(naShuiJudgeAt(state.shuikou, naShuiRuleId()));
+  if (infoEl) infoEl.innerHTML = naShuiJudgeHtml(naShuiJudgeAt(state.shuikou, naShuiRuleId(), undefined, state.shuikouDeg, dev));
 }
 
 // 实测度数 + 偏转 → 砂峰所在山索引（纯函数，recomputeXiaoSha 与消砂四法判读同源）
@@ -4040,20 +4042,19 @@ function updateXiaoShaDisplay(){
   }
 }
 
-/* ===== 纳水测量实时判读（v192）：所测之水（或水口）在本水法下的状态 ＋ 与向的关系 =====
+/* ===== 纳水测量实时判读（v192 立；v206 按水法分法输出）=====
    · 水（水口）所在山＝实测度数 + 偏转（纳水测量默认 +7.5° 天盘缝针；走口同）→ 天盘二十四山（xsMountIdxOf，与方位显示框同一算法）；
-   · 「本水法状态」一律现算各规则 evaluate() 取同一张表（单一数据源，禁止另立对照表）：
-       · 辅星水法（dimu）     —— 向山纳甲宫起辅弼（地母翻卦），水山纳甲宫落星 → STAR_LUCK 定吉凶；
-       · 纳甲水法（fuxing）   —— 水山纳甲宫按洛书数取九星（固定表·不依向）；
-       · 向上起长生三法        —— 以向定局／定长生，水山所落**双山宫**之十二长生名（长生·帝旺宜来，墓·绝宜去，病·死凶）；
-       · 水口起长生两法（走口）—— 以**候选水口**定局（临时置 state.shuikou 现算后还原），水口所落双山宫之十二长生名（墓·绝宜为水口）；
-   · 「与向关系」补充在后天八卦层面（恒以「水山 vs 向山」）：一六共宗／二七同道／三八为朋／四九为友（生成数）、
-     合十（洛书数相合为十）、夫妇相配（乾坤·震巽·坎离·艮兑）、净阴净阳（YIN_MTN 同阴同阳）——
-     沿用 v190 口径：**符合才提示，不满足不提示**。 */
+   · 一律现算各规则 evaluate() 取同一张表（单一数据源，禁止另立对照表）；v206 起不再附「与向相配／与龙相配」六项关系（后天八卦四项归立向弹窗「与水口相配」块）：
+       ① 辅星水法（dimu）／纳甲水法（fuxing）—— 现有逻辑起例，仅说明当前度数方位之水的吉凶；
+       ② 水口起长生（changsheng_face）／水口起长生（古）（changsheng_kou_gu）——
+          按实测度数定四大局（KOU_BUREAU / KOU_BUREAU_GU），列水所属十二长生，
+          并提示当前状态下（同一局表）来龙所属度数之十二长生；**不看朝向数据**；
+       ③ 其余向上起长生三法（shuangshan_changsheng / xiangshang_shun_changsheng / xiangshang_changsheng）——
+          仅做起例（向定局／顺逆 → 水落双山宫十二长生名），不判吉凶、不附关系。 */
 const NS_RULE_IDS = ['dimu','changsheng_face','changsheng_kou_gu','shuangshan_changsheng','xiangshang_shun_changsheng','xiangshang_changsheng','fuxing'];
 function naShuiRuleId(){ return NS_RULE_IDS.filter(id => state.rules[id])[0] || null; }
 function nsJiTag(txt, cls){ return `<span class="xs-ji ${cls}">${txt}</span>`; }
-function nsRelItems(wm, fm){                      // 后天八卦层面：水山 vs 向山（只列符合项）
+function nsRelItems(wm, fm){                      // 后天八卦层面：水山 vs 向山（立向弹窗「与水口相配」块复用，只列符合项）
   const wPal = PALACE_OF[wm], fPal = PALACE_OF[fm];
   const nw = HOU_NUM[wPal], nf = HOU_NUM[fPal];
   const items = [];
@@ -4064,7 +4065,7 @@ function nsRelItems(wm, fm){                      // 后天八卦层面：水山
   if (YIN_MTN.has(wm) === YIN_MTN.has(fm)) items.push({ k:'yinyang', text:`净阴净阳：纯${YIN_MTN.has(wm) ? '阴' : '阳'}相配（水${wm}·向${fm}）` });
   return items;
 }
-function naShuiJudgeAt(wi, rid, faceIdx){
+function naShuiJudgeAt(wi, rid, faceIdx, deg, dev){
   rid = rid || naShuiRuleId();
   if (!rid) return null;
   const rule = Rules.byId[rid];
@@ -4080,46 +4081,48 @@ function naShuiJudgeAt(wi, rid, faceIdx){
   let evs = [];
   try { evs = rule.evaluate(ctx) || []; } finally { if (isKou) state.shuikou = savedK; }
   const wPal = najiaPalaceOf(wm), fPal = najiaPalaceOf(fm), pair = SHUANGSHAN_PAIR[wm];
-  let phase = '', stateHtml = '';
-  if (rid === 'dimu' || rid === 'fuxing'){        // 九星类：辅星水法（向起）／纳甲水法（固定）
+  const tag = (OPT_SHORT[rid] || rule.name) + '：';
+  const lines = [];
+  let phase = '';
+  if (rid === 'dimu' || rid === 'fuxing'){        // ① 九星类：现有逻辑起例，仅说明水之吉凶
     const e = evs.find(x => x.kind === 'flip-mtn' && x.m === wm);
     const star = e ? e.star : '', luck = e ? (e.luck || STAR_LUCK[star] || '') : '';
     const good = luck === '吉';
     const tail = good ? '（吉星宜来水）' : '（凶星宜去水）';
-    stateHtml = (rid === 'dimu')
+    const stateHtml = (rid === 'dimu')
       ? `向${fm}山（纳甲${fPal}宫）起辅弼 → 水在${wm}山（纳甲${wPal}宫）得${star} · ${nsJiTag(luck, good ? 'ok' : 'no')}${tail}`
       : `水在${wm}山（纳甲${wPal}宫·洛书${HOU_NUM[wPal]}数）得${star} · ${nsJiTag(luck, good ? 'ok' : 'no')}${tail}（固定表·不依向）`;
-  } else {                                        // 十二长生类：双山宫取长生名
+    lines.push({ k:'state', tag, html: stateHtml });
+  } else if (isKou){                              // ② 水口起长生两法：四大局 → 水十二长生 → 来龙十二长生（不看朝向）
+    const ju = (rid === 'changsheng_face') ? KOU_BUREAU[wm] : KOU_BUREAU_GU[wm];
+    const seq = JU_LONGSEQ[ju];
+    const phaseOf = m => {                        // 同一张盘面表取十二长生名（单一数据源）
+      const e = evs.find(x => x.kind === 'cs-pair' && x.pair === SHUANGSHAN_PAIR[m]);
+      return e ? e.star : '';
+    };
+    phase = phaseOf(wm);
+    const degTxt = (deg !== undefined && deg !== null && !isNaN(deg))
+      ? `实测 ${Math.round((((deg % 360) + 360) % 360) * 10) / 10}°（${dev ? `天盘偏转${dev > 0 ? '+' : ''}${dev}°` : '地盘'}）→ ` : '';
+    lines.push({ k:'ju', tag, html: `${degTxt}${wm}山（双山${pair}宫）· 四大局：${ju}局（长生在${seq[0]}·${SHUANGSHAN_PAIR[seq[0]]}宫）` });
+    lines.push({ k:'water', tag:'水十二长生：', html: `水在${wm}山（双山${pair}宫）属${phase}` });
+    const ori = laiOrigin();
+    if (ori){                                     // 当前状态下（已定四大局）来龙所属度数之十二长生
+      const lm = ori.m, lp = SHUANGSHAN_PAIR[lm];
+      const ldTxt = (ori.deg !== undefined && ori.deg !== null && !isNaN(ori.deg))
+        ? `${Math.round(ori.deg * 10) / 10}°，` : '';
+      lines.push({ k:'lai', tag:'来龙十二长生：', html: `来龙${lm}山（${ldTxt}双山${lp}宫）属${phaseOf(lm)}` });
+    }
+  } else {                                        // ③ 其余向上起长生三法：仅做起例，不判吉凶
     const e = evs.find(x => x.kind === 'cs-pair' && x.pair === pair);
     phase = e ? e.star : '';
-    const pk = XS_PHASES.indexOf(phase);
-    if (isKou){
-      const ju = (rid === 'changsheng_face') ? KOU_BUREAU[wm] : KOU_BUREAU_GU[wm];
-      const good = (pk === 8 || pk === 9);
-      const gtxt = good ? '吉' : ((pk === 0 || pk === 4 || pk === 6 || pk === 7) ? '凶' : '平');
-      const hint = good ? '（宜为水口·墓／绝）'
-        : (pk === 0 || pk === 4) ? '（不宜为水口·长生／帝旺宜来水）'
-        : (pk === 6 || pk === 7) ? '（不宜为水口·病／死凶方）'
-        : '';
-      stateHtml = `水口在${wm}山（双山${pair}宫·${ju}局）属${phase} · ` +
-        nsJiTag(gtxt, good ? 'ok' : (gtxt === '凶' ? 'no' : '')) + hint;
-    } else {
-      const luck = e ? e.luck : '';
-      const good = luck === '吉';
-      const extra = (rid === 'shuangshan_changsheng')
-        ? `双山三合${SHUANGSHAN_JU[fm]}局·${SS_YANG_PAIRS.has(SHUANGSHAN_PAIR[fm]) ? '阳向顺排' : '阴向逆排'}`
-        : (rid === 'xiangshang_shun_changsheng')
-        ? `双山三合${SHUANGSHAN_JU[fm]}局·恒顺排`
-        : `向正五行${XS_WUXING[fm]}·${XS_YINYANG[fm]}${XS_YINYANG[fm] === '阳' ? '顺排' : '逆排'}`;
-      const hint = (phase === '长生' || phase === '帝旺') ? '（宜来水）'
-        : (phase === '墓' || phase === '绝') ? '（宜去水）'
-        : (phase === '病' || phase === '死') ? '（凶方）' : '';
-      stateHtml = `向${fm}山（${extra}）→ 水在${wm}山（双山${pair}宫）属${phase} · ` +
-        nsJiTag(luck || '平', good ? 'ok' : (luck === '凶' ? 'no' : '')) + hint;
-    }
+    const extra = (rid === 'shuangshan_changsheng')
+      ? `双山三合${SHUANGSHAN_JU[fm]}局·${SS_YANG_PAIRS.has(SHUANGSHAN_PAIR[fm]) ? '阳向顺排' : '阴向逆排'}`
+      : (rid === 'xiangshang_shun_changsheng')
+      ? `双山三合${SHUANGSHAN_JU[fm]}局·恒顺排`
+      : `向正五行${XS_WUXING[fm]}·${XS_YINYANG[fm]}${XS_YINYANG[fm] === '阳' ? '顺排' : '逆排'}`;
+    lines.push({ k:'state', tag, html: `向${fm}山（${extra}）→ 水在${wm}山（双山${pair}宫）属${phase}` });
   }
-  return { rid, isKou, wi, wm, fm, phase,
-    tag: (OPT_SHORT[rid] || rule.name) + '：', stateHtml, items: nsRelItems(wm, fm), laiRel: mountainLaiRelation(wm) };
+  return { rid, isKou, wi, wm, fm, phase, deg, dev, tag, lines, stateHtml:(lines[0] || {}).html || '' };
 }
 function naShuiJudge(deg, rid, faceIdx){
   rid = rid || naShuiRuleId();
@@ -4127,31 +4130,19 @@ function naShuiJudge(deg, rid, faceIdx){
   const isKou = (rid === 'changsheng_face' || rid === 'changsheng_kou_gu');
   const dev = isKou ? (state.shuikouDevOn ? state.shuikouDev : 0)
                     : (state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0);
-  return naShuiJudgeAt(xsMountIdxOf(deg, dev), rid, faceIdx);
+  return naShuiJudgeAt(xsMountIdxOf(deg, dev), rid, faceIdx, deg, dev);
 }
 function naShuiJudgeHtml(j){
   if (!j) return '';
-  let h = `<div class="xs-judge-line" data-k="state"><span class="xs-jl-tag">${j.tag}</span>${j.stateHtml}</div>`;
-  // v199：回滚 v195/v198，恢复「与向相配（后天八卦）：共 X 项符合」分类标记；并同步加上「与龙相配」分类（与立向同源六项，仅符合才提示）
-  if (j.items.length){
-    h += `<div class="xs-judge-line" data-k="rel"><span class="xs-jl-tag">与向相配（后天八卦）：</span>共 ${j.items.length} 项符合</div>`;
-    h += j.items.map(x => `<div class="xs-judge-line" data-k="rel-${x.k}">· ${x.text}</div>`).join('');
-  }
-  const lr = j.laiRel;
-  if (lr && lr.hasLai && lr.items.length){
-    h += `<div class="xs-judge-line" data-k="lai"><span class="xs-jl-tag">与龙相配（来龙${lr.laiM}山 · ${lr.laiSrc}）：</span>共 ${lr.items.length} 项符合</div>`;
-    h += lr.items.map(x => `<div class="xs-judge-line" data-k="lai-${x.k}">· ${x.text}</div>`).join('');
-  }
-  return h;
+  return j.lines.map(l => `<div class="xs-judge-line" data-k="${l.k}"><span class="xs-jl-tag">${l.tag}</span>${l.html}</div>`).join('');
 }
-/* ===== 立向测量：已实测水时，向与水各类关系（v200；v202 明确起例；v203 按当前水法取数）=====
+/* ===== 立向测量：已实测水时，向与水口关系（v200 立；v203 按当前水法取数；v205 定为只列后天八卦四项）=====
    取**当前所选水法**对应的水数据（走口两法→state.shuikouDeg 或走口选山 state.shuikou；其余五法→state.naShuiMeasureDeg），
    各按对应偏转换算天盘山，与当前逐帧测得的「向」同源现算：
-   ① 当前水法下「水与向」的状态（单一数据源 naShuiJudgeAt，传 faceIdx 覆盖 state.sit）；
-   ② 与向相配（后天八卦）：生成数／合十／夫妇相配／净阴净阳（nsRelItems）；
-   ③ 与水相配（向上起例 · 辅星水法）：以「向上」本宫起辅弼、地母翻卦（dimuTableOf(fm)）判水落吉方，仅吉方符合才提示；
-   ④ 与龙相配（来龙起例 · 翻卦掌等六项，仅符合才提示，mountainLaiRelation）。
-   未测水度数则本块不出现。v203 修正：原先固定优先读 naShuiMeasureDeg，导致切换至走口两法后旧辅星水法度数顶掉当前走口实测度数。 */
+   块头「与水口相配（X山，XXX°）」，下面只列符合的后天八卦四项（nsRelItems：生成数一六共宗等／合十／夫妇相配／净阴净阳）；
+   龙、水、向三合关系待后续补充详细逻辑。
+   水自身吉凶与各水法起例（辅星水法、纳甲水法、长生诸法等）均归纳水模块，不在本块出现；
+   无符合项则本块不出现。 */
 function waterOrigin(){
   const has = d => (d !== undefined && d !== null && !isNaN(d));
   const fmt = d => Math.round((((d % 360) + 360) % 360) * 10) / 10;
@@ -4182,28 +4173,17 @@ function waterOrigin(){
 function faceWaterInfo(deg, w){
   w = w || waterOrigin();
   if (!w) return null;
-  const fIdx = degToIdx(normalizeDeg(deg)), fm = MOUNTAINS[fIdx], rid = naShuiRuleId();
-  const j = rid ? naShuiJudgeAt(w.wi, rid, fIdx)
-    : { tag:'向与水：', stateHtml:`水在${w.wm}山（${w.src}）`, items:nsRelItems(w.wm, fm), laiRel:mountainLaiRelation(w.wm) };
-  if (!j) return null;
-  // v202：与水相配——「向上」起例、辅星水法（地母翻卦），仅吉方符合才提示
-  const wStar = dimuTableOf(fm)[najiaPalaceOf(w.wm)], wGood = STAR_LUCK[wStar] === '吉';
-  const wRel = { fm, wm:w.wm, star:wStar, good:wGood,
-    items: wGood ? [{ k:'dimu', text:`辅星水法（向上${fm}山起例）：吉方（${wStar}）` }] : [] };
-  const items = j.items.map(x => x.text);
-  if (wRel.items.length) items.push(...wRel.items.map(x => `与水相配·${x.text}`));
-  if (j.laiRel && j.laiRel.hasLai) items.push(...j.laiRel.items.map(x => `与龙·${x.text}`));
-  // 顺序：水法状态 → 与向相配（后天八卦） → 与水相配（向上起例·辅星水法） → 与龙相配（来龙起例·翻卦掌）
-  const jHtml = naShuiJudgeHtml(j);
-  const wHtml = wRel.items.length
-    ? `<div class="xs-judge-line" data-k="wrel"><span class="xs-jl-tag">与水相配（向上${fm}山起例 · 辅星水法）：</span>共 ${wRel.items.length} 项符合</div>`
-      + wRel.items.map(x => `<div class="xs-judge-line" data-k="wrel-${x.k}">· ${x.text}</div>`).join('')
+  const fIdx = degToIdx(normalizeDeg(deg)), fm = MOUNTAINS[fIdx];
+  const items = nsRelItems(w.wm, fm);               // 后天八卦四项：一六共宗等／合十／夫妇相配／净阴净阳（只列符合项）
+  const wd = (w.deg !== undefined && w.deg !== null && !isNaN(w.deg))
+    ? Math.round((((w.deg % 360) + 360) % 360) * 10) / 10 : null;
+  const head = `与水口相配（${w.wm}山${wd !== null ? '，' + wd + '°' : ''}）`;
+  const lines = items.map(x => ({ k:'ns-' + x.k, t:`· ${x.text}` }));
+  const html = lines.length
+    ? `<div class="cp-water-head">${head}</div>` + lines.map(l => `<div class="xs-judge-line" data-k="${l.k}">${l.t}</div>`).join('')
     : '';
-  const laiAt = jHtml.indexOf('<div class="xs-judge-line" data-k="lai">');
-  const html = `<div class="cp-water-head">向与水关系（水${w.wm}山 · ${w.src}）</div>`
-    + (laiAt >= 0 ? jHtml.slice(0, laiAt) : jHtml) + wHtml + (laiAt >= 0 ? jHtml.slice(laiAt) : '');
-  return { wm:w.wm, fm, src:w.src, j, wRel, html,
-    summary:`水${w.wm}山（${w.src}）：${items.join('；')}` };
+  return { wm:w.wm, fm, src:w.src, deg:w.deg, headText:head, items, lines, html,
+    summary: lines.length ? `${head}：${items.map(x => x.text).join('；')}` : '' };
 }
 
 // 纳水测量（辅星水法/向上起长生/向上起顺长生/纳甲水法）：实测度数 + 偏转 → 天盘二十四山（仅显示，不参与排盘）
@@ -4230,7 +4210,7 @@ function updateNsMeasureDisplay(){
   if (dvChk) dvChk.checked = !!state.naShuiMeasureDevOn;
   const dvVal = document.getElementById('nsMeasureDevVal');
   if (dvVal) dvVal.textContent = (state.naShuiMeasureDev >= 0 ? '+' : '') + state.naShuiMeasureDev + '°';
-  const infoEl = document.getElementById('nsMeasureInfo');            // v192：水状态＋与向关系（与弹窗同源）
+  const infoEl = document.getElementById('nsMeasureInfo');            // v192：水状态（v206 按水法分法输出，与弹窗同源）
   if (infoEl){
     if (state.naShuiMeasureDeg === undefined || state.naShuiMeasureDeg === null || isNaN(state.naShuiMeasureDeg)) infoEl.innerHTML = '';
     else infoEl.innerHTML = naShuiJudgeHtml(naShuiJudge(state.naShuiMeasureDeg));
@@ -4548,7 +4528,7 @@ function buildPanel(){
     const wi = xsMountIdxOf(avg, dev), wm = MOUNTAINS[wi];                        // 与判读同源：偏转后之山
     shuikouCpDegEl.textContent = Math.round(avg) + '°';
     shuikouCpSubEl.textContent = `${wm}山（${PALACE_OF[wm]}宫 · ${nsRangeTxt(wi, dev)}）`;
-    if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读；v199：与向相配分类标记＋与龙相配
+    if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读；v206：四大局＋水/来龙十二长生（不看朝向）
   };
   const shuikouCpStop = () => { shuikouCp.running = false; shuikouCp.got = false; shuikouCp.samples = []; if (shuikouCp.timer){ clearTimeout(shuikouCp.timer); shuikouCp.timer = null; } window.removeEventListener('deviceorientation', shuikouCpOnOri); shuikouOverlay.classList.add('hidden'); if (shuikouCpJudgeEl) shuikouCpJudgeEl.innerHTML = ''; };
   window.__openShuikouCompass = async () => {
@@ -4629,7 +4609,7 @@ function buildPanel(){
     const wi = xsMountIdxOf(avg, dev), wm = MOUNTAINS[wi];                        // 与判读同源：偏转后（默认天盘缝针）之山
     nsCpDegEl.textContent = Math.round(avg) + '°';
     nsCpSubEl.textContent = `${wm}山（${PALACE_OF[wm]}宫 · ${nsRangeTxt(wi, dev)}）`;
-    if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读（水状态＋与向/与龙关系）；v199：恢复与向相配分类并加与龙相配
+    if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = naShuiJudgeHtml(naShuiJudge(avg));   // v192：逐帧实时判读；v206：按水法分法（水吉凶／仅起例）
   };
   const nsCpStop = () => { nsCp.running = false; nsCp.got = false; nsCp.samples = []; if (nsCp.timer){ clearTimeout(nsCp.timer); nsCp.timer = null; } window.removeEventListener('deviceorientation', nsCpOnOri); nsOverlay.classList.add('hidden'); if (nsCpJudgeEl) nsCpJudgeEl.innerHTML = ''; };
   window.__openNsMeasureCompass = async () => {
@@ -8826,7 +8806,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v203 · 2026-12-29';
+const APP_VER = 'v206 · 2026-12-29';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;

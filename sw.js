@@ -1,4 +1,4 @@
-const CACHE = 'fs24-pwa-v203';
+const CACHE = 'fs24-pwa-v206';
 
 self.addEventListener('install', event => {
   event.waitUntil(
