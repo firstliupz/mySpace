@@ -401,7 +401,12 @@
   .chuan-input .chuan-ctl.td-row{gap:4px;}   /* 透地乘气线行：间距收紧；不覆盖 overflow-x:auto，320px 等极窄屏仍可横滑兜底（与穿山行一致） */
   .chuan-input .chuan-ctl.td-row .at-btn{padding:4px 5px;}
   .chuan-input .at-select#selShuikouInline{flex:0 0 auto; min-width:0; max-width:88px;}   /* 走口行：下拉收窄，配合单行不溢出 */
-  .chuan-input .at-select#selFaceMeasure{flex:0 0 auto; min-width:0; max-width:130px;}
+  .chuan-input .at-select#selFaceMeasure{flex:0 0 auto; min-width:0; max-width:104px;}   /* v216：立向行并入度数输入框，下拉收窄 */
+  .chuan-input .chuan-ctl.fm-row{overflow:visible; gap:3px;}   /* v216：立向行一行放下「朝向 下拉 度数 输入 实时获取」，无横向滚动条 */
+  .chuan-input .chuan-ctl.fm-row .deg-input{flex:0 0 auto; width:48px; min-width:0;}
+  .chuan-input .chuan-ctl.fm-row .at-btn{padding:4px 5px;}
+  .chuan-input .at-select#selXiaoShaMountain{flex:0 0 auto; min-width:0; max-width:82px;}   /* v216：消砂方位下拉（二十四山） */
+  .chuan-input .at-select#selNsMeasureMountain{flex:0 0 auto; min-width:0; max-width:82px;}   /* v217：纳水测量方位下拉（二十四山） */
   .chuan-input .chuan-ctl.sk-row{overflow:visible; gap:4px;}   /* 走口行：整行自然放下，不用横向滚动条；间距收紧 */
   .chuan-input .chuan-ctl.sk-row .deg-input{flex:0 0 auto; width:50px; min-width:0;}   /* 走口行：实测度数输入框大幅收窄，配合单行布局 */
   .chuan-input .chuan-ctl.sk-row .at-btn{padding:4px 5px;}   /* 走口行：实时获取按钮内边距收紧，配合单行不溢出 */
@@ -3382,11 +3387,13 @@ function buildFaceMeasureGroup(){
     '<div class="opt-group-title"><span class="opt-title-text">立向</span>' + optToggleHtml() + '</div>' +
     '<div class="opt-group-body">' +
     '<div class="chuan-input">' +
-      '<div class="chuan-ctl">' +
+      '<div class="chuan-ctl fm-row">' +
         '<label class="chuan-lbl">朝向</label>' +
         '<select id="selFaceMeasure" class="at-select">' +
-          MOUNTAINS.map((m, i) => `<option value="${i}">${m}山（${PALACE_OF[m]}宫）</option>`).join('') +
+          MOUNTAINS.map((m, i) => `<option value="${i}">${m}山(${PALACE_OF[m]}宫)</option>`).join('') +
         '</select>' +
+        '<label class="chuan-lbl">度数</label>' +
+        '<input id="inpFaceMeasureDeg" class="deg-input" type="number" min="0" max="360" step="0.1" placeholder="0–360°">' +
         '<button type="button" id="btnFaceCompass" class="at-btn">实时获取</button>' +
       '</div>' +
       '<span class="chuan-cur" id="faceMeasureCur"></span>' +
@@ -3399,14 +3406,23 @@ function buildFaceMeasureGroup(){
     const idx = +fmSel.value;
     state.sit = opposite(idx);      // 朝向定 → 坐山即其对冲（相差 180°）
     state.faceDeg = idx * 15;       // 手工选山取该山中心角（二十四山每山 15°，中心＝索引×15°）
-    render();                       // 盘面随之旋转：朝向恒置盘顶、坐山恒置盘底
+    render();                       // 盘面随之旋转：朝向恒置盘顶、坐山恒置盘底；度数框同步回写
+  };
+  const fmDeg = g.querySelector('#inpFaceMeasureDeg');
+  fmDeg.value = Math.round(state.faceDeg * 10) / 10;
+  fmDeg.oninput = () => {
+    const v = parseFloat(fmDeg.value);
+    if (isNaN(v)) return;
+    state.faceDeg = normalizeDeg(v);          // 精确度数驱动盘面（1°/0.1° 精度保留）
+    state.sit = opposite(degToIdx(state.faceDeg));
+    render();                                 // 下拉与下方「立向」提示同步回写；正在输入时不覆盖本框
   };
   const fmBtn = g.querySelector('#btnFaceCompass');
   if (fmBtn && window.__openFaceCompass) fmBtn.onclick = window.__openFaceCompass;   // 与首页共用「实时朝向测量」弹框
   updateFaceMeasureCur();
   return g;
 }
-// 选项区「消砂」（测量显示，仅用于测量显示测量结果，不与其他逻辑联动排盘）：方位显示框（归二十四山）＋度数显示框＋实时获取；换行显示启用偏转开关＋偏转参数（默认 -7.5，对应人盘中针）
+// 选项区「消砂」（测量显示，仅用于测量显示测量结果，不与其他逻辑联动排盘）：方位下拉（二十四山，v216）＋度数输入框＋实时获取，双向联动；换行显示启用偏转开关＋偏转参数（默认 -7.5，对应人盘中针）
 function buildXiaoShaGroup(){
   const g = document.createElement('div'); g.className = 'opt-group' + (optGroupCollapsed('消砂') ? ' collapsed' : ''); g.setAttribute('data-title', '消砂');
   g.innerHTML =
@@ -3428,7 +3444,10 @@ function buildXiaoShaGroup(){
     '<div class="chuan-input">' +
       '<div class="chuan-ctl sk-row">' +
         '<label class="chuan-lbl">方位</label>' +
-        '<span id="xsMountain" class="xs-mtn">（未测量）</span>' +
+        '<select id="selXiaoShaMountain" class="at-select">' +
+          '<option value="">未测</option>' +
+          MOUNTAINS.map((m, i) => `<option value="${i}">${m}山</option>`).join('') +
+        '</select>' +
         '<label class="chuan-lbl">度数</label>' +
         '<input id="xsDeg" class="deg-input" type="number" min="0" max="360" step="0.1" placeholder="0–360°">' +
         '<button type="button" id="btnXiaoShaCompass" class="at-btn">实时获取</button>' +
@@ -3438,8 +3457,23 @@ function buildXiaoShaGroup(){
     '</div>' +
     '</div>';
   const tg = g.querySelector('.opt-toggle'); if (tg) tg.setAttribute('aria-expanded', String(!g.classList.contains('collapsed')));
-  const mEl = g.querySelector('#xsMountain');
   const dgEl = g.querySelector('#xsDeg');
+  const mEl = g.querySelector('#selXiaoShaMountain');
+  mEl.value = (state.xiaoSha === undefined || state.xiaoSha === null || isNaN(state.xiaoSha)) ? '' : String(state.xiaoSha);
+  mEl.onchange = () => {
+    const idx = mEl.value === '' ? null : +mEl.value;
+    if (idx === null){                       // 选「（未测量）」→ 清空实测度数与方位
+      state.xiaoShaDeg = undefined; state.xiaoSha = undefined;
+      dgEl.value = '';
+      updateXiaoShaDisplay();
+      return;
+    }
+    const dev = state.xiaoShaDevOn ? state.xiaoShaDev : 0;   // 按当前偏转反推实测度数，使偏转后的方位正落于所选山（人盘中针口径）
+    state.xiaoShaDeg = normalizeDeg(idx * 15 + dev);   // 人盘山中心＝地盘山中心＋偏转（与 xsMountIdxOf 范围同式）
+    dgEl.value = Math.round(state.xiaoShaDeg * 10) / 10;
+    recomputeXiaoSha();
+    updateXiaoShaDisplay();
+  };
   if (state.xiaoShaDeg !== undefined && !isNaN(state.xiaoShaDeg)) dgEl.value = state.xiaoShaDeg;
   dgEl.oninput = () => {
     const v = parseFloat(dgEl.value);
@@ -3677,12 +3711,15 @@ function buildRuleToggles(){
           if (skBtn && window.__openShuikouCompass) skBtn.onclick = window.__openShuikouCompass;
           updateShuikouCur();
         }
-        // 纳水测量（辅星水法/向上起长生（顺逆）/向上起顺长生/纳甲水法）：方位（显示框，默认未测量）+ 度数 + 实时获取 + 启用偏转（默认 +7.5° 天盘缝针）；仅显示、不参与排盘，偏转独立于走口与旋转开关
+        // 纳水测量（辅星水法/向上起长生（顺逆）/向上起顺长生/向上正五行起长生/纳甲水法）：方位下拉（二十四山，v217）＋度数输入＋实时获取＋启用偏转（默认 +7.5° 天盘缝针），双向联动；仅显示、不参与排盘，偏转独立于走口与旋转开关
         if (group.title === '纳水' && NS_MEASURE_RULES.indexOf(onId) >= 0){
           const cw = document.createElement('div'); cw.className = 'chuan-input';
           cw.innerHTML = '<div class="chuan-ctl sk-row">' +
             '<label class="chuan-lbl">方位</label>' +
-            '<span id="nsMeasureMountain" class="xs-mtn">（未测量）</span>' +
+            '<select id="selNsMeasureMountain" class="at-select">' +
+              '<option value="">未测</option>' +
+              MOUNTAINS.map((m, i) => `<option value="${i}">${m}山</option>`).join('') +
+            '</select>' +
             '<label class="chuan-lbl">度数</label>' +
             '<input id="nsMeasureDeg" class="deg-input" type="number" min="0" max="360" step="0.1" placeholder="0–360°">' +
             '<button type="button" id="btnNsMeasureCompass" class="at-btn">实时获取</button>' +
@@ -3697,8 +3734,23 @@ function buildRuleToggles(){
             '</div>' +
             '<div id="nsMeasureInfo" class="xs-xiu-info"></div>';
           body.appendChild(cw);
-          const mEl = cw.querySelector('#nsMeasureMountain');
           const dgEl = cw.querySelector('#nsMeasureDeg');
+          const mEl = cw.querySelector('#selNsMeasureMountain');
+          mEl.value = (state.naShuiMeasure === undefined || state.naShuiMeasure === null || isNaN(state.naShuiMeasure)) ? '' : String(state.naShuiMeasure);
+          mEl.onchange = () => {
+            const idx = mEl.value === '' ? null : +mEl.value;
+            if (idx === null){                       // 选「（未测量）」→ 清空实测度数与方位
+              state.naShuiMeasureDeg = undefined; state.naShuiMeasure = undefined;
+              dgEl.value = '';
+              updateNsMeasureDisplay();
+              return;
+            }
+            const dev = state.naShuiMeasureDevOn ? state.naShuiMeasureDev : 0;   // 按当前偏转反推实测度数，使偏转后的方位正落于所选山（天盘缝针口径）
+            state.naShuiMeasureDeg = normalizeDeg(idx * 15 + dev);
+            dgEl.value = Math.round(state.naShuiMeasureDeg * 10) / 10;
+            recomputeNsMeasure();
+            updateNsMeasureDisplay();
+          };
           if (state.naShuiMeasureDeg !== undefined && !isNaN(state.naShuiMeasureDeg)) dgEl.value = state.naShuiMeasureDeg;
           dgEl.oninput = () => {
             const v = parseFloat(dgEl.value);
@@ -4040,13 +4092,11 @@ function xiaoShaJudgeHtml(j){
     `<span class="xs-jl-tag">${l.tag}</span>${l.html}</div>`).join('');
 }
 function updateXiaoShaDisplay(){
-  const mEl = document.getElementById('xsMountain');
+  const mEl = document.getElementById('selXiaoShaMountain');
   const dEl = document.getElementById('xsDeg');
   const xiuEl = document.getElementById('xsXiuInfo');
-  if (mEl){
-    if (state.xiaoSha === undefined || state.xiaoSha === null || isNaN(state.xiaoSha)) mEl.textContent = '（未测量）';
-    else mEl.textContent = MOUNTAINS[state.xiaoSha] + '山';
-  }
+  if (mEl) mEl.value = (state.xiaoSha === undefined || state.xiaoSha === null || isNaN(state.xiaoSha)) ? '' : String(state.xiaoSha);
+  // 消砂方位下拉与度数输入双向联动：手动输入/实测/偏转均回写下拉（不必担心用户正在操作下拉，value 赋值不影响展开态）
   if (dEl && document.activeElement !== dEl) dEl.value = (state.xiaoShaDeg === undefined || isNaN(state.xiaoShaDeg)) ? '' : state.xiaoShaDeg;
   const dvChk = document.getElementById('chkXiaoShaDev');
   if (dvChk) dvChk.checked = !!state.xiaoShaDevOn;
@@ -4062,7 +4112,7 @@ function updateXiaoShaDisplay(){
         xiaoShaJudgeHtml(j);
     }
   }
-  // 三吉六秀判定：以「方位显示框」所示山（含偏转，即拨砂所用中针山）对照三吉六秀；与星宿（原始度数、无偏转）互不干扰
+  // 三吉六秀判定：以「方位下拉」所示山（含偏转，即拨砂所用中针山）对照三吉六秀；与星宿（原始度数、无偏转）互不干扰
   const slEl = document.getElementById('xsSanLiu');
   if (slEl){
     if (state.xiaoSha === undefined || state.xiaoSha === null || isNaN(state.xiaoSha)) slEl.innerHTML = '';
@@ -4259,12 +4309,10 @@ function recomputeNsMeasure(){
   }
 }
 function updateNsMeasureDisplay(){
-  const mEl = document.getElementById('nsMeasureMountain');
+  const mEl = document.getElementById('selNsMeasureMountain');
   const dEl = document.getElementById('nsMeasureDeg');
-  if (mEl){
-    if (state.naShuiMeasure === undefined || state.naShuiMeasure === null || isNaN(state.naShuiMeasure)) mEl.textContent = '（未测量）';
-    else mEl.textContent = MOUNTAINS[state.naShuiMeasure] + '山';
-  }
+  if (mEl) mEl.value = (state.naShuiMeasure === undefined || state.naShuiMeasure === null || isNaN(state.naShuiMeasure)) ? '' : String(state.naShuiMeasure);
+  // 纳水方位下拉与度数输入双向联动：手动输入/实测/偏转均回写下拉
   if (dEl && document.activeElement !== dEl) dEl.value = (state.naShuiMeasureDeg === undefined || isNaN(state.naShuiMeasureDeg)) ? '' : state.naShuiMeasureDeg;
   const dvChk = document.getElementById('chkNsMeasureDev');
   if (dvChk) dvChk.checked = !!state.naShuiMeasureDevOn;
@@ -5815,6 +5863,8 @@ function render(){
   updateNsMeasureDisplay(); // 纳水测量：方位/度数/偏转显示回写（仅显示，不参与排盘）
   const fmEl = document.getElementById('selFaceMeasure');
   if (fmEl) fmEl.value = degToIdx(state.faceDeg);                                // 选项区「朝向测定」下拉回写（随实测度数归山）
+  const fmDegEl = document.getElementById('inpFaceMeasureDeg');
+  if (fmDegEl && document.activeElement !== fmDegEl) fmDegEl.value = Math.round(state.faceDeg * 10) / 10;   // v216：立向精确度数回写（保留 0.1°）
   updateFaceMeasureCur();
   const fldEl = document.getElementById('chkField');
   if (fldEl) fldEl.checked = !!state.field;      // 开关状态回写（换屏、改坐向后保持一致）
@@ -8939,7 +8989,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v215 · 2026-12-30';
+const APP_VER = 'v217 · 2026-12-30';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
