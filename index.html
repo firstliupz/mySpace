@@ -528,9 +528,9 @@
   @keyframes caseImportGlow{0%{background:#a7f3d0;}100%{background:#ecfdf5;}}
   .case-lib-item.case-lib-imported{border-color:#10b981; background:#ecfdf5;
     box-shadow:0 0 0 2px rgba(16,185,129,.18); animation:caseImportGlow 2s ease-out;}
-  .case-lib-item-hd{display:flex; align-items:center; gap:8px; cursor:pointer;}
+  .case-lib-item-hd{display:flex; align-items:center; gap:8px; cursor:pointer; flex-wrap:wrap;}
   .case-lib-title{font-size:13.5px; font-weight:700; color:#1f2733; flex:1;}
-  .case-lib-scene{font-size:11.5px; color:#6b7280; white-space:nowrap;}
+  .case-lib-scene{font-size:11.5px; color:#6b7280; white-space:nowrap; order:4; flex:1 0 100%;}  /* v215：完整「寅龙 甲山庚向正针 未口」独占一行，不挤按钮 */
   .case-lib-restore{padding:3px 9px; font-size:11.5px; color:#0f766e; background:#ecfdf5;
     border:1px solid #a7f3d0; border-radius:999px; cursor:pointer; white-space:nowrap; font-weight:600;}
   .case-lib-restore:hover{background:#d1fae5;}
@@ -4917,6 +4917,7 @@ function caseCollectSnapshot(){
   const fd = normalizeDeg(state.faceDeg), fj = fenjinOf(fd);
   const mt = v => (v === undefined || v === null || v === '') ? '未测' : MOUNTAINS[v] + '山';
   const dg = v => (v === undefined || v === null || v === '') ? '未测' : (Math.round(v * 10) / 10) + '°';
+  const li = caseLaiInfo();
   const rows = [
     ['坐山', `${sitM}山（${PALACE_OF[sitM]}宫 · ${degRange(sit)}）`],
     ['朝向', `${faceM}山（${PALACE_OF[faceM]}宫 · ${degRange(face)}） · ${Math.round(state.faceDeg)}°`],
@@ -4924,7 +4925,7 @@ function caseCollectSnapshot(){
     ['元运', `${YUAN_NAME[yun]}（${ys}–${ye}）`],
     ['格龙', glTxt],
     ['纳水', nsTxt],
-    ['来龙入首', mt(state.lai) + (state.laiDeg !== undefined ? ' / ' + dg(state.laiDeg) : '')],
+    ['来龙入首', li ? `${li.m}山 / ${dg(li.deg)}（${li.src}）` : '未测'],
     ['走口（水口）', mt(state.shuikou) + (state.shuikouDeg !== undefined ? ' / ' + dg(state.shuikouDeg) : '')],
     ['消砂方位', mt(state.xiaoSha) + (state.xiaoShaDeg !== undefined ? ' / ' + dg(state.xiaoShaDeg) : '')],
     ['纳水方位', mt(state.naShuiMeasure) + (state.naShuiMeasureDeg !== undefined ? ' / ' + dg(state.naShuiMeasureDeg) : '')],
@@ -4932,6 +4933,75 @@ function caseCollectSnapshot(){
     ['时间基准', `${G.year}年（${G.gz}）`]
   ];
   return rows;
+}
+/* ===== 案例盘面三要素（来龙／坐山朝向／水口）单源，v215 =====
+   与测向弹窗共用 laiOrigin() 取来龙、state.shuikou 取走口水口；坐山朝向为地盘正针。
+   显示串：「寅龙 甲山庚向正针 未口」（缺项则省略该项，绝不凭空补）；
+   录入弹窗与案例库查看共用 caseBoardInfo().scene，还原时的来龙/水口数据亦同源落库。 */
+function caseLaiInfo(){
+  const ori = laiOrigin();
+  if (!ori) return null;
+  return { m:ori.m, deg:ori.deg, src:ori.src,
+    chuanDeg: state.chuanDeg, laiDeg: state.laiDeg, toudiDeg: state.toudiDeg };
+}
+function caseKouInfo(){
+  if (state.shuikou === undefined || state.shuikou === null) return null;
+  return { m:MOUNTAINS[state.shuikou], idx:state.shuikou,
+    deg:(typeof state.shuikouDeg === 'number' && isFinite(state.shuikouDeg)) ? state.shuikouDeg : null,
+    dev:state.shuikouDev, devOn:!!state.shuikouDevOn };
+}
+function caseSceneText(sitIdx, laiM, kouM){
+  const sitM = MOUNTAINS[sitIdx], faceM = MOUNTAINS[opposite(sitIdx)];
+  return [laiM ? laiM + '龙' : '', `${sitM}山${faceM}向正针`, kouM ? kouM + '口' : ''].filter(Boolean).join(' ');
+}
+function caseBoardInfo(){
+  const lai = caseLaiInfo(), kou = caseKouInfo(), sit = state.sit;
+  return { sit, faceDeg:normalizeDeg(state.faceDeg),
+    scene:caseSceneText(sit, lai ? lai.m : null, kou ? kou.m : null), lai, kou };
+}
+/* 案例还原回盘面（v215）：坐山朝向＋来龙＋水口一并复原，并切到对应格龙/纳水选项使三要素在盘面可见；
+   旧案例无 lai/kou 字段时只还原坐向，不改原有格龙/纳水选项。 */
+function caseRestoreBoard(r){
+  if (!r) return;
+  const fd = caseRecordFaceDeg(r);
+  if (fd != null){
+    state.faceDeg = fd;
+    state.sit = (typeof r.sit === 'number' && r.sit >= 0 && r.sit < 24)
+      ? r.sit : opposite(degToIdx(fd));
+  }
+  if (r.lai && typeof r.lai === 'object'){
+    const l = r.lai, grp = (ROW_GROUPS.tianxing || []).find(g => g.title === '格龙');
+    if (grp){
+      grp.ids.forEach(id => state.rules[id] = false);
+      const src = String(l.src || '');
+      const rule = src === '穿山七十二龙' ? 'chuanshan'
+        : src === '排龙诀' ? 'pailong'
+        : src.indexOf('透地') >= 0 ? 'toudi' : 'tianfu';
+      state.rules[rule] = true;
+    }
+    if (typeof l.chuanDeg === 'number' && isFinite(l.chuanDeg)) state.chuanDeg = l.chuanDeg;
+    if (typeof l.laiDeg === 'number' && isFinite(l.laiDeg)) state.laiDeg = l.laiDeg;
+    if (typeof l.toudiDeg === 'number' && isFinite(l.toudiDeg)) state.toudiDeg = l.toudiDeg;
+  }
+  if (r.kou && typeof r.kou === 'object'){
+    const k = r.kou;
+    if (typeof k.dev === 'number' && isFinite(k.dev)) state.shuikouDev = k.dev;
+    if (typeof k.devOn === 'boolean') state.shuikouDevOn = k.devOn;
+    if (typeof k.deg === 'number' && isFinite(k.deg)){
+      state.shuikouDeg = k.deg;
+      recomputeShuikou();
+    } else {
+      state.shuikouDeg = undefined;
+      state.shuikou = (typeof k.idx === 'number' && k.idx >= 0 && k.idx < 24) ? k.idx : undefined;
+    }
+    const nsGrp = (ROW_GROUPS.tianxing || []).find(g => g.title === '纳水');
+    if (nsGrp){
+      nsGrp.ids.forEach(id => state.rules[id] = false);
+      state.rules.changsheng_face = true;   // 走口控件与盘面水口可见
+    }
+  }
+  buildRuleToggles();
+  render();
 }
 /* 从案例记录中提取录入时的精确朝向度数（优先 faceDeg 字段，兼容旧 snapshot / scene） */
 function caseRecordFaceDeg(r){
@@ -5014,10 +5084,10 @@ function caseInit(){
     return inf;
   };
   const refreshSnap = () => {
-    // 仅显示坐山朝向（单行「坐山朝向：子山午向」）；其余盘面参数暂时隐藏，但 caseCollectSnapshot() 仍全量采集进 payload。
-    const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
-    document.getElementById('caseSnap').innerHTML =
-      `坐山朝向：${sitM}山${faceM}向`;
+    // v215：只读单行「寅龙 甲山庚向正针 未口」——来龙／坐山朝向／水口均取自当前盘面，不可编辑；
+    // 其余盘面参数仍由 caseCollectSnapshot() 全量采集进 payload。
+    const el = document.getElementById('caseSnap');
+    if (el) el.textContent = caseBoardInfo().scene;
   };
 
   // 清空照片（数据 + 预览 + input + 重拍按钮），供删除重拍与重置复用
@@ -5166,7 +5236,7 @@ function caseInit(){
       '请填写定位（点击「📍定位」获取当前位置，或手动填写）')) return;
     if (!caseCheckDeg('caseDeg', '度数')) return;
     if (!caseCheckDist('caseDist')) return;
-    const sitM = MOUNTAINS[state.sit], faceM = MOUNTAINS[opposite(state.sit)];
+    const board = caseBoardInfo();   // v215：来龙／坐山朝向／水口三要素单源（录入、查看、还原共用）
     const customName = document.getElementById('caseName').value.trim();
     const name = customName || await caseNextName();     // 自定义名优先，留空则按年月日+3位流水自动生成
     document.getElementById('caseName').value = name;    // 自动编号写回输入框，便于「继续下一个」沿用同一命名
@@ -5186,8 +5256,8 @@ function caseInit(){
         rec.materials.push({
           deg: degInfo ? degInfo.deg : null,
           degInfo: degInfo || null,
-          scene: sitM + '山' + faceM + '向',
-          faceDeg: normalizeDeg(state.faceDeg), sit: state.sit,   // 录入时盘面精确坐向度数（还原用）
+          scene: board.scene,
+          faceDeg: board.faceDeg, sit: board.sit, lai: board.lai, kou: board.kou,   // v215：录入时盘面三要素（还原用）
           snapshot: caseCollectSnapshot(),
           photoData: photoData || null,
           distance,
@@ -5199,7 +5269,7 @@ function caseInit(){
       }
     }
     if (isAppend){
-      const last = { name, location, scene: sitM + '山' + faceM + '向', degInfo, distance, note,
+      const last = { name, location, scene: board.scene, lai: board.lai, kou: board.kou, degInfo, distance, note,
         photoData: photoData || null, kind:'material', parentId: activeId, submittedAt: new Date().toISOString() };
       window.__caseLastPayload = last;
       if (!Array.isArray(window.__caseRecords)) window.__caseRecords = [];
@@ -5207,8 +5277,8 @@ function caseInit(){
     } else {
       const payload = {
         name, location,                                 // 案例编号（唯一）+ 定位，保证独立性与完整性
-        scene: sitM + '山' + faceM + '向',
-        faceDeg: normalizeDeg(state.faceDeg), sit: state.sit,   // 录入时盘面精确坐向度数（还原时按此复原盘面，非仅正针）
+        scene: board.scene,
+        faceDeg: board.faceDeg, sit: board.sit, lai: board.lai, kou: board.kou,   // v215：录入时盘面三要素（还原时按此复原盘面）
         snapshot: caseCollectSnapshot(),
         degInfo,
         photo: photoData ? '已拍摄' : '未拍摄',
@@ -5333,8 +5403,7 @@ function caseLibInit(){
     matTargetId = id;
     document.getElementById('caseMatTarget').innerHTML =
       `<div class="case-kv">案例编号：${esc(r.name||'—')}</div>`;
-    document.getElementById('caseMatScene').textContent =
-      `坐山朝向：${r.scene||'—'}`;
+    document.getElementById('caseMatScene').textContent = r.scene || '—';   // v215：与案例库查看同串（含来龙/坐向/水口）
     matDegEl.value = ''; matMtnEl.textContent = '未测'; matInfoEl.textContent = '—';
     document.getElementById('matDist').value = '';
     document.querySelectorAll('.case-req-err').forEach(el => el.classList.remove('case-req-err'));
@@ -5472,6 +5541,7 @@ function caseLibInit(){
         <div class="case-detail-grid">
           <div class="k">定位</div><div class="v">${locHtml}</div>
           <div class="k">名称</div><div class="v">${esc(m.name)||'—'}</div>
+          <div class="k">盘面</div><div class="v">${esc(m.scene)||'—'}</div>
         </div>
       </div>
       <div class="case-sect"><h4>实景拍照</h4>
@@ -5498,18 +5568,11 @@ function caseLibInit(){
     if (modal && !modal.contains(e.target)) e.preventDefault();
   }, { passive:false });
 
-  // 还原本案例：先按录入时的精确坐向度数复原盘面，再各素材明细图片投影到实测精确方位度数（刻度环外独立层）
+  // 还原本案例：先按录入时的精确坐向＋来龙＋水口复原盘面，再各素材明细图片投影到实测精确方位度数（刻度环外独立层）
   const restoreCasePhotos = async id => {
     clearCasePhotos();   // v153：还原前先清除上一次还原到盘面的图片（选择其他案例时不留旧图）
     const rows = await CaseDB.all(); const r = rows.find(x => x.id === id); if (!r) return;
-    // 按案例原坐向的精确度数（非仅正针山位）调整盘面；render() 会更新 ROT、控件并刷新清图基线
-    const fd = caseRecordFaceDeg(r);
-    if (fd != null){
-      state.faceDeg = fd;
-      state.sit = (typeof r.sit === 'number' && r.sit >= 0 && r.sit < 24)
-        ? r.sit : opposite(degToIdx(fd));
-      render();
-    }
+    caseRestoreBoard(r);  // v215：坐山朝向、来龙、水口一并还原（旧案例无 lai/kou 则只还原坐向）
     const items = buildCaseItems(r).map((m, idx) => {
       const raw = m.degInfo ? m.degInfo.deg : m.deg;
       const deg = (raw != null && raw !== '' && isFinite(+raw)) ? normalizeDeg(+raw) : null;
@@ -8876,7 +8939,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v214 · 2026-12-29';
+const APP_VER = 'v215 · 2026-12-30';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
