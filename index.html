@@ -343,21 +343,33 @@
   .cp-sit.xiaokong{border-left-color:#ea580c; color:#9a3412;}
   .cp-sit.guxu{border-left-color:#ca8a04; color:#854d0e;}
   .cp-sit.wangxiang{border-left-color:#16a34a; color:#166534;}
-  /* 实时朝向测量弹窗：朝向与来龙关系逐帧提示（有来龙时显示，逐项按吉凶着色） */
-  .cp-rel{font-size:12px; line-height:1.55; text-align:left; margin:0 0 16px; display:none;}
-  .cp-rel:not(:empty){display:block; padding:8px 10px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;}
-  .cp-rel.all-good{border-color:#86efac; background:#f0fdf4;}
-  .cp-rel.all-bad{border-color:#fecaca; background:#fef2f2;}
+  /* v221：关系块不用底色高亮，仅以加粗标题＋文字呈现 */
+  .cp-rel{font-size:12px; line-height:1.55; text-align:left; margin:0 0 10px; display:none;}
+  .cp-rel:not(:empty){display:block; padding:2px 0;}
+  .cp-rel.all-good, .cp-rel.all-bad{border:none; background:transparent;}
   .cp-rel-head{font-weight:700; color:#334155; margin-bottom:4px;}
   .cp-rel-item.ok{color:#166534;}
   .cp-rel-item.no{color:#991b1b;}
   /* v200：立向测量弹窗——已实测水时追加「向与水关系」判读块（含本水法状态＋与向相配＋与龙相配） */
-  .cp-water{font-size:12px; line-height:1.55; text-align:left; margin:0 0 16px; display:none;}
-  .cp-water:not(:empty){display:block; padding:8px 10px; border-radius:10px; background:#f8fafc; border:1px solid #e2e8f0;}
+  .cp-water{font-size:12px; line-height:1.55; text-align:left; margin:0 0 10px; display:none;}
+  .cp-water:not(:empty){display:block; padding:2px 0;}
   .cp-water-head{font-weight:800; color:#334155; margin-bottom:4px;}
-  .cp-water.all-good{border-color:#86efac; background:#f0fdf4;}          /* v213：水口两块亦按「全为符合」标绿，与 cp-rel 同口径 */
+  .cp-water.all-good{border:none; background:transparent;}
   .cp-water .cp-w-item.ok{color:#166534;}
   .cp-water .xs-judge-line:first-child{border-top:none; padding-top:0; margin-top:0;}
+  /* v221：坐山两块默认折叠，点击展开再显示（弹窗与立向结果同源样式） */
+  .rel-more{font-size:12px; text-align:left; margin:0 0 10px;}
+  .rel-more[hidden]{display:none;}
+  .rel-more:not([open]) > :not(summary){display:none;}   /* 覆盖 .cp-rel/.cp-water/.fm-line 的 display:block */
+  .rel-more > summary{cursor:pointer; color:#475569; font-weight:600; padding:3px 0; list-style:none;
+    -webkit-tap-highlight-color:transparent;}
+  .rel-more > summary::-webkit-details-marker{display:none;}
+  .rel-more .more-close{display:none;}
+  .rel-more[open] .more-open{display:none;}
+  .rel-more[open] .more-close{display:inline;}
+  .rel-more[open]{border-top:1px solid #e2e8f0; padding-top:6px;}
+  #faceMeasureCur .rel-more .fm-line{margin-top:3px;}
+  #faceMeasureCur .rel-more:not([open]) > .fm-line{display:none;}
   .cp-actions{display:flex; gap:12px; justify-content:center;}
   .cp-actions button{padding:9px 26px; font-size:15px; border-radius:999px; cursor:pointer;
     border:1px solid #c9d2dd; background:#eef2f6; color:#3c4552;
@@ -373,6 +385,7 @@
   .face-ok{background:#dcfce7; color:#15803d;}
   .face-jian{background:#ffedd5; color:#ea580c;}
   .face-kong{background:#fee2e2; color:#dc2626;}
+  .cp-face-status{margin-left:0; display:table;}
   .options-card{width:100%; max-width:820px; align-self:center;}
   .options-flow{display:flex; flex-direction:column; gap:14px;}   /* 选项区各块（格龙/立向/纳水/时间输入）之间的统一间隔 */
   .options-flex{display:flex; flex-direction:column; gap:12px;}
@@ -913,10 +926,14 @@
     <p class="cp-hint" id="cpHint">请将手机屏幕朝上放平，机身指向测量方向</p>
     <div class="cp-big" id="cpDeg">--°</div>
     <div class="cp-sub" id="cpSub">等待传感器数据…</div>
+    <span class="face-status cp-face-status" id="cpFaceStatus"></span>
     <div class="cp-rel" id="cpRel"></div>
-    <div class="cp-rel" id="cpRelSit"></div>
     <div class="cp-water" id="cpWater"></div>
-    <div class="cp-water" id="cpWaterSit"></div>
+    <details class="rel-more" id="cpSitRelMore" hidden>
+      <summary><span class="more-open">▸ 展开坐山关系</span><span class="more-close">▾ 收起坐山关系</span></summary>
+      <div class="cp-rel" id="cpRelSit"></div>
+      <div class="cp-water" id="cpWaterSit"></div>
+    </details>
     <div class="cp-fenjin" id="cpFenjin"></div>
     <div class="cp-sit" id="cpSit"></div>
     <div class="cp-actions">
@@ -3977,27 +3994,37 @@ function faceMeasureCurItems(deg){
   const rel = faceLaiRelation(deg), srel = sitLaiRelation(deg);
   const wf = faceWaterInfo(deg), swf = faceWaterInfo(deg, null, 'sit');
   const I = [];
+  // v220：立向测量度数同步显示正向／兼向／空亡（与首页状态徽标同源）
+  const fs = faceJianStatus(deg);
+  I.push({ title:'向位：', text: `${fs.label}（偏中心 ${fs.d >= 0 ? '+' : ''}${fs.d.toFixed(1)}°）` });
   // v212：去掉「当前：」前缀；每行拆为「标题 + 内容」，标题加粗（向/坐/四项关系块头）
   I.push({ title:'向', text: info.text.replace(/^向\s*/, '') });
   I.push({ title:'坐', text: sit.text.replace(/^坐\s*/, '') });
+  // v221：向的两块显性显示；坐山两块标记 fold，置于「展开坐山关系」内，点击后显示
   if (rel.hasLai && rel.summary) I.push({ title:'向与来龙相配：', text: rel.summary });
-  if (srel.hasLai && srel.summary) I.push({ title:'坐山与来龙相配：', text: srel.summary });
+  if (srel.hasLai && srel.summary) I.push({ title:'坐山与来龙相配：', text: srel.summary, fold:true });
   if (wf && wf.summary) I.push({ title: wf.headText + '：', text: wf.items.map(x => x.text).join('；') });
-  if (swf && swf.summary) I.push({ title: swf.headText + '：', text: swf.items.map(x => x.text).join('；') });
+  if (swf && swf.summary) I.push({ title: swf.headText + '：', text: swf.items.map(x => x.text).join('；'), fold:true });
   return I;
 }
 function faceMeasureCurLines(deg){ return faceMeasureCurItems(deg).map(r => r.title + r.text); }
 function faceMeasureCurText(deg){ return faceMeasureCurLines(deg).join('\n'); }
 function faceMeasureCurHtml(deg){
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
-  return faceMeasureCurItems(deg)
-    .map(r => `<span class="fm-line"><span class="fm-title">${esc(r.title)}</span>${esc(r.text)}</span>`)
-    .join('');
+  const fs = faceJianStatus(deg);
+  const line = (r, i) => `<span class="fm-line"><span class="fm-title">${esc(r.title)}</span>` +
+      (i === 0 ? `<span class="face-status ${fs.cls}">${esc(r.text)}</span>` : esc(r.text)) + `</span>`;
+  const items = faceMeasureCurItems(deg);
+  const main = items.map((r, i) => r.fold ? '' : line(r, i)).join('');
+  const fold = items.filter(r => r.fold);
+  return main + (fold.length
+    ? `<details class="rel-more"><summary><span class="more-open">▸ 展开坐山关系</span><span class="more-close">▾ 收起坐山关系</span></summary>` +
+      fold.map(r => line(r, -1)).join('') + `</details>`
+    : '');
 }
 function updateFaceMeasureCur(){
   const elc = document.getElementById('faceMeasureCur');
-  if (!elc) return;
-  elc.innerHTML = faceMeasureCurHtml(state.faceDeg);
+  if (elc) elc.innerHTML = faceMeasureCurHtml(state.faceDeg);
 }
 /* 关系框渲染：v190 起仅列出「符合」的项；一项都无符合（或全无来龙）→ 整个框不显示 */
 function renderCpRel(el, rel, prefix){
@@ -4155,6 +4182,10 @@ function nsRelItems(wm, fm){                      // 后天八卦层面：水山
   if (YIN_MTN.has(wm) === YIN_MTN.has(fm)) items.push({ k:'yinyang', text:`净阴净阳：纯${YIN_MTN.has(wm) ? '阴' : '阳'}相配（水${wm}·向${fm}）` });
   return items;
 }
+/* ===== v219：辅星水法原著提示（张九仪《辅星水法便读歌》A《地理水法要诀》卷三本；
+       二十四水合局/破局取 B《砂水要诀》传抄本；C《地理穿透真传》断例；别系《罗经透解》不录）=====
+   一律「短断常显＋展开全文/收起」：默认只看一句短断，点开见逐字原文与随星/随山特例。
+   详见工作区《辅星水法纳水提示清单.md》v2。 */
 function naShuiJudgeAt(wi, rid, faceIdx, deg, dev){
   rid = rid || naShuiRuleId();
   if (!rid) return null;
@@ -4412,6 +4443,10 @@ function buildPanel(){
     const idx = degToIdx(avg);
     cpDegEl.textContent = Math.round(avg) + '°';
     cpSubEl.textContent = `${MOUNTAINS[idx]}山（${PALACE_OF[MOUNTAINS[idx]]}宫）· ${cpDir(avg)} · ${degRange(idx)}`;
+    // v220：逐帧同步正向／兼向／空亡徽标（与立向行同源）
+    const cpFs = faceJianStatus(avg);
+    const cpFsEl = document.getElementById('cpFaceStatus');
+    if (cpFsEl){ cpFsEl.className = 'face-status cp-face-status ' + cpFs.cls; cpFsEl.textContent = cpFs.label; }
     // v186：动态测量逐帧实时显示一百二十分金判读（与立向下方提示同源，不等待点「确认」）
     const info = faceFenjinInfo(avg);
     if (cpFenjinEl){ cpFenjinEl.className = 'cp-fenjin ' + info.cls; cpFenjinEl.textContent = info.text; }   // v209：去「当前」二字
@@ -4429,6 +4464,9 @@ function buildPanel(){
     // v208：坐山与水口关系同源追加（水口仍按地盘二十四山取宫）
     const swf = faceWaterInfo(avg, null, 'sit');
     if (cpWaterSitEl){ cpWaterSitEl.className = 'cp-water' + (swf && swf.lines.length ? ' all-good' : ''); cpWaterSitEl.innerHTML = swf ? swf.html : ''; }
+    // v221：坐山两块无内容时整个折叠区隐藏；逐帧更新不改动 details.open，展开态不被重置
+    const sitMore = document.getElementById('cpSitRelMore');
+    if (sitMore) sitMore.hidden = !(cpRelSitEl && cpRelSitEl.innerHTML) && !(cpWaterSitEl && cpWaterSitEl.innerHTML);
     const curEl = document.getElementById('faceMeasureCur');
     if (curEl) curEl.innerHTML = faceMeasureCurHtml(avg);       // v212：分行 HTML（标题加粗），与 updateFaceMeasureCur 同源
   };
@@ -4439,10 +4477,14 @@ function buildPanel(){
     overlay.classList.add('hidden');
     if (cpFenjinEl){ cpFenjinEl.className = 'cp-fenjin'; cpFenjinEl.textContent = ''; }
     if (cpSitEl){ cpSitEl.className = 'cp-sit'; cpSitEl.textContent = ''; }
+    const cpFsEl = document.getElementById('cpFaceStatus');
+    if (cpFsEl){ cpFsEl.className = 'face-status cp-face-status'; cpFsEl.textContent = ''; }
     renderCpRel(cpRelEl, { hasLai:false });
     renderCpRel(cpRelSitEl, { hasLai:false });
     if (cpWaterEl){ cpWaterEl.className = 'cp-water'; cpWaterEl.innerHTML = ''; }
     if (cpWaterSitEl){ cpWaterSitEl.className = 'cp-water'; cpWaterSitEl.innerHTML = ''; }
+    const sitMoreEl = document.getElementById('cpSitRelMore');
+    if (sitMoreEl){ sitMoreEl.hidden = true; sitMoreEl.open = false; }
     if (cpCurSaved !== null){
       const curEl = document.getElementById('faceMeasureCur');
       if (curEl) curEl.innerHTML = cpCurSaved;
@@ -4454,10 +4496,14 @@ function buildPanel(){
     cpCurSaved = document.getElementById('faceMeasureCur')?.innerHTML || '';   // v212：保存 HTML（含加粗标题），取消时原样还原
     if (cpFenjinEl){ cpFenjinEl.className = 'cp-fenjin'; cpFenjinEl.textContent = ''; }
     if (cpSitEl){ cpSitEl.className = 'cp-sit'; cpSitEl.textContent = ''; }
+    const cpFsEl = document.getElementById('cpFaceStatus');
+    if (cpFsEl){ cpFsEl.className = 'face-status cp-face-status'; cpFsEl.textContent = ''; }
     renderCpRel(cpRelEl, { hasLai:false });
     renderCpRel(cpRelSitEl, { hasLai:false });
     if (cpWaterEl){ cpWaterEl.className = 'cp-water'; cpWaterEl.innerHTML = ''; }
     if (cpWaterSitEl){ cpWaterSitEl.className = 'cp-water'; cpWaterSitEl.innerHTML = ''; }
+    const sitMoreEl = document.getElementById('cpSitRelMore');
+    if (sitMoreEl){ sitMoreEl.hidden = true; sitMoreEl.open = false; }
     // iOS 13+ 必须在用户手势中请求权限
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function'){
       try{
@@ -5830,15 +5876,15 @@ function renderResults(){
    超过 6° 至本山界（±7.5°）为空亡，标红。
    例：子山午向中心 180° → 175.5<朝向<184.5 正向；174≤朝向≤175.5 兼壬丙、184.5≤朝向≤186 兼癸丁；其余空亡。 */
 function faceJianStatus(deg){
-  const sit = state.sit, face = opposite(sit);
-  const d = ((deg - face * 15 + 540) % 360) - 180;   // 相对向山中心角的带符号偏差 [-180,180)
+  const face = degToIdx(normalizeDeg(deg)), sit = opposite(face);   // v220：以度数自身归山，不依赖 state.sit（单一数据源）
+  const d = ((normalizeDeg(deg) - face * 15 + 540) % 360) - 180;   // 相对向山中心角的带符号偏差 [-180,180)
   const ad = Math.abs(d);
-  if (ad < 4.5) return { label:'正向', cls:'face-ok' };
+  if (ad < 4.5) return { label:'正向', cls:'face-ok', d, ad, face, sit };
   if (ad <= 6){
     const shift = d < 0 ? 23 : 1;
-    return { label:'兼' + MOUNTAINS[(sit + shift) % 24] + MOUNTAINS[(face + shift) % 24], cls:'face-jian' };
+    return { label:'兼' + MOUNTAINS[(sit + shift) % 24] + MOUNTAINS[(face + shift) % 24], cls:'face-jian', d, ad, face, sit };
   }
-  return { label:'空亡', cls:'face-kong' };
+  return { label:'空亡', cls:'face-kong', d, ad, face, sit };
 }
 
 function render(){
@@ -8991,7 +9037,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v218 · 2026-12-30';
+const APP_VER = 'v221 · 2026-12-31';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
