@@ -370,7 +370,10 @@
   .rel-more[open]{border-top:1px solid #e2e8f0; padding-top:6px;}
   #faceMeasureCur .rel-more .fm-line{margin-top:3px;}
   #faceMeasureCur .rel-more:not([open]) > .fm-line{display:none;}
-  .cp-actions{display:flex; gap:12px; justify-content:center;}
+  /* v222：操作栏固定在弹窗底部，避免传感器逐帧引发内容高度变化时按钮位移、点击落空 */
+  .cp-actions{display:flex; gap:12px; justify-content:center;
+    position:sticky; bottom:-20px; margin:0 -24px -20px; padding:12px 24px 16px;
+    background:#fff; z-index:2;}
   .cp-actions button{padding:9px 26px; font-size:15px; border-radius:999px; cursor:pointer;
     border:1px solid #c9d2dd; background:#eef2f6; color:#3c4552;
     -webkit-appearance:none; appearance:none; font-family:inherit;}
@@ -4026,15 +4029,27 @@ function updateFaceMeasureCur(){
   const elc = document.getElementById('faceMeasureCur');
   if (elc) elc.innerHTML = faceMeasureCurHtml(state.faceDeg);
 }
+/* v222：差异写入辅助，避免传感器逐帧无谓重建 DOM（全局，供渲染与弹窗共用） */
+const setTxt = (el, s) => { if (el && el.textContent !== s) el.textContent = s; };
+const setHtml = (el, s) => { if (el && el.innerHTML !== s) el.innerHTML = s; };
+const setCls = (el, s) => { if (el && el.className !== s) el.className = s; };
+/* v222：显式接管「展开坐山关系」点击，规避部分手机 WebView 对 summary 原生 toggle 的兼容问题（动态节点亦生效） */
+document.addEventListener('click', e => {
+  const s = e.target && e.target.closest && e.target.closest('details.rel-more > summary');
+  if (!s) return;
+  e.preventDefault();
+  s.parentElement.open = !s.parentElement.open;
+});
 /* 关系框渲染：v190 起仅列出「符合」的项；一项都无符合（或全无来龙）→ 整个框不显示 */
 function renderCpRel(el, rel, prefix){
   if (!el) return;
-  if (!rel.hasLai || !rel.items || !rel.items.length){ el.className = 'cp-rel'; el.innerHTML = ''; return; }
-  el.className = 'cp-rel all-good';
+  if (!rel.hasLai || !rel.items || !rel.items.length){ setCls(el, 'cp-rel'); setHtml(el, ''); return; }
   const ld = (rel.laiDeg !== undefined && rel.laiDeg !== null && !isNaN(rel.laiDeg))
     ? Math.round((((rel.laiDeg % 360) + 360) % 360) * 10) / 10 : null;
-  el.innerHTML = `<div class="cp-rel-head">${prefix || '向与来龙相配'}（${rel.laiM}山${ld !== null ? '，' + ld + '°' : ''}）</div>` +
+  const html = `<div class="cp-rel-head">${prefix || '向与来龙相配'}（${rel.laiM}山${ld !== null ? '，' + ld + '°' : ''}）</div>` +
     rel.items.map(x => `<div class="cp-rel-item ok">${x.text}</div>`).join('');
+  setCls(el, 'cp-rel all-good');
+  setHtml(el, html);
 }
 
 // 走口「实测度数 + 偏转」→ 有效水口山。
@@ -4416,7 +4431,7 @@ function buildPanel(){
   const cpWaterEl = document.getElementById('cpWater');
   const cpWaterSitEl = document.getElementById('cpWaterSit'); // v208：坐山与水口相配
   const cpHintEl = document.getElementById('cpHint');
-  const cp = { running:false, got:false, samples:[], timer:null };
+  const cp = { running:false, got:false, samples:[], timer:null, lastPaint:0 };
   let cpCurSaved = null;   // 打开测量前的「立向」下方提示文本，取消时恢复
   const cpAvg = () => {                       // 向量平均，处理 359°↔1° 跨越
     let x = 0, y = 0;
@@ -4439,20 +4454,24 @@ function buildPanel(){
     cp.got = true;
     cp.samples.push(h);
     if (cp.samples.length > 8) cp.samples.shift();
+    // v222：手机端传感器可达 60Hz；每帧重建 DOM 会吞掉展开/确认/取消的点击，界面刷新节流至 120ms
+    const now = Date.now();
+    if (now - cp.lastPaint < 120) return;
+    cp.lastPaint = now;
     const avg = cpAvg();
     const idx = degToIdx(avg);
-    cpDegEl.textContent = Math.round(avg) + '°';
-    cpSubEl.textContent = `${MOUNTAINS[idx]}山（${PALACE_OF[MOUNTAINS[idx]]}宫）· ${cpDir(avg)} · ${degRange(idx)}`;
+    setTxt(cpDegEl, Math.round(avg) + '°');
+    setTxt(cpSubEl, `${MOUNTAINS[idx]}山（${PALACE_OF[MOUNTAINS[idx]]}宫）· ${cpDir(avg)} · ${degRange(idx)}`);
     // v220：逐帧同步正向／兼向／空亡徽标（与立向行同源）
     const cpFs = faceJianStatus(avg);
     const cpFsEl = document.getElementById('cpFaceStatus');
-    if (cpFsEl){ cpFsEl.className = 'face-status cp-face-status ' + cpFs.cls; cpFsEl.textContent = cpFs.label; }
+    if (cpFsEl){ setCls(cpFsEl, 'face-status cp-face-status ' + cpFs.cls); setTxt(cpFsEl, cpFs.label); }
     // v186：动态测量逐帧实时显示一百二十分金判读（与立向下方提示同源，不等待点「确认」）
     const info = faceFenjinInfo(avg);
-    if (cpFenjinEl){ cpFenjinEl.className = 'cp-fenjin ' + info.cls; cpFenjinEl.textContent = info.text; }   // v209：去「当前」二字
+    if (cpFenjinEl){ setCls(cpFenjinEl, 'cp-fenjin ' + info.cls); setTxt(cpFenjinEl, info.text); }   // v209：去「当前」二字
     // v189：逐帧同步坐山判读（坐山二十四山·正五行·分金纳音五行，供与仙命纳音比对）
     const sit = faceSitInfo(avg);
-    if (cpSitEl){ cpSitEl.className = 'cp-sit ' + sit.cls; cpSitEl.textContent = sit.text; }
+    if (cpSitEl){ setCls(cpSitEl, 'cp-sit ' + sit.cls); setTxt(cpSitEl, sit.text); }
     // v188：已有来龙数据时，逐帧追加朝向与来龙关系判读（v196 去三合后六项，仅符合才提示）
     const rel = faceLaiRelation(avg);
     renderCpRel(cpRelEl, rel);
@@ -4460,15 +4479,14 @@ function buildPanel(){
     renderCpRel(cpRelSitEl, sitLaiRelation(avg), '坐山与来龙相配');
     // v200：已实测水度数时，逐帧追加向与水的各类关系（与纳水判读同源，随当前向实时变化）
     const wf = faceWaterInfo(avg);
-    if (cpWaterEl){ cpWaterEl.className = 'cp-water' + (wf && wf.lines.length ? ' all-good' : ''); cpWaterEl.innerHTML = wf ? wf.html : ''; }
+    if (cpWaterEl){ setCls(cpWaterEl, 'cp-water' + (wf && wf.lines.length ? ' all-good' : '')); setHtml(cpWaterEl, wf ? wf.html : ''); }
     // v208：坐山与水口关系同源追加（水口仍按地盘二十四山取宫）
     const swf = faceWaterInfo(avg, null, 'sit');
-    if (cpWaterSitEl){ cpWaterSitEl.className = 'cp-water' + (swf && swf.lines.length ? ' all-good' : ''); cpWaterSitEl.innerHTML = swf ? swf.html : ''; }
+    if (cpWaterSitEl){ setCls(cpWaterSitEl, 'cp-water' + (swf && swf.lines.length ? ' all-good' : '')); setHtml(cpWaterSitEl, swf ? swf.html : ''); }
     // v221：坐山两块无内容时整个折叠区隐藏；逐帧更新不改动 details.open，展开态不被重置
     const sitMore = document.getElementById('cpSitRelMore');
     if (sitMore) sitMore.hidden = !(cpRelSitEl && cpRelSitEl.innerHTML) && !(cpWaterSitEl && cpWaterSitEl.innerHTML);
-    const curEl = document.getElementById('faceMeasureCur');
-    if (curEl) curEl.innerHTML = faceMeasureCurHtml(avg);       // v212：分行 HTML（标题加粗），与 updateFaceMeasureCur 同源
+    // v222：测量中不再逐帧重建选项区 #faceMeasureCur（弹窗遮罩下不可见，且会重置其展开态）；确认后 applyFaceDeg 统一刷新
   };
   const cpStop = () => {
     cp.running = false; cp.got = false; cp.samples = [];
@@ -4526,7 +4544,7 @@ function buildPanel(){
       cpSubEl.textContent = '当前浏览器不支持指南针';
       return;
     }
-    cp.running = true; cp.got = false; cp.samples = [];
+    cp.running = true; cp.got = false; cp.samples = []; cp.lastPaint = 0;
     cpDegEl.textContent = '--°';
     cpSubEl.textContent = '等待传感器数据…';
     overlay.classList.remove('hidden');
@@ -9037,7 +9055,7 @@ function rkInit(){
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-const APP_VER = 'v221 · 2026-12-31';
+const APP_VER = 'v222 · 2027-01-01';
 ['verTagCompass', 'verTagModules', 'verTagRike'].forEach(id => {
   const e = document.getElementById(id);
   if (e) e.textContent = '版本 ' + APP_VER;
